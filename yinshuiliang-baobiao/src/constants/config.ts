@@ -23,7 +23,8 @@ export const WATER_TYPES: { value: WaterType; label: string; color: string; icon
   { value: 'coffee', label: '咖啡', color: '#5D4037', icon: 'coffee' },
   { value: 'juice', label: '果汁', color: '#FF7043', icon: 'glass-water' },
   { value: 'milk', label: '牛奶', color: '#90A4AE', icon: 'milk' },
-  { value: 'soup', label: '汤类', color: '#FFA726', icon: 'soup' },
+  { value: 'soda', label: '饮料', color: '#E91E63', icon: 'wine' },
+  { value: 'soup', label: '汤品', color: '#FFA726', icon: 'soup' },
   { value: 'other', label: '其他', color: '#9E9E9E', icon: 'glass-water' },
 ];
 

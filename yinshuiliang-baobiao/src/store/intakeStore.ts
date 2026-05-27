@@ -287,7 +287,7 @@ export const useIntakeStore = create<IntakeStore>()(
             const intakeTime = new Date(date);
             intakeTime.setHours(hour, minute, 0, 0);
             
-            const waterTypes: WaterType[] = ['water', 'tea', 'coffee', 'juice', 'milk', 'soup', 'other'];
+            const waterTypes: WaterType[] = ['water', 'tea', 'coffee', 'juice', 'milk', 'soda', 'soup', 'other'];
             const sources: DataSource[] = ['manual', 'smart_device', 'import'];
             
             mockRecords.push({

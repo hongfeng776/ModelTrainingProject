@@ -1,4 +1,4 @@
-export type WaterType = 'water' | 'tea' | 'coffee' | 'juice' | 'milk' | 'soup' | 'other';
+export type WaterType = 'water' | 'tea' | 'coffee' | 'juice' | 'milk' | 'soda' | 'soup' | 'other';
 
 export type DataSource = 'manual' | 'smart_device' | 'import';
 

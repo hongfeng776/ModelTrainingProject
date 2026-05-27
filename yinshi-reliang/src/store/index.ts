@@ -14,7 +14,7 @@ import dayjs from 'dayjs';
 const USER_STORAGE_KEY = 'diet-system-users';
 const AUTH_KEY = 'diet-system-auth';
 
-const normalizeStr = (str: string): string => str.trim().toLowerCase();
+const normalizeStr = (str?: string): string => (str ?? '').trim().toLowerCase();
 
 const loadUsers = (): User[] => {
   try {
@@ -232,9 +232,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     const newUser: User = {
       ...userData,
-      username: userData.username.trim(),
-      email: userData.email.trim(),
-      nickname: userData.nickname.trim(),
+      username: userData.username?.trim() ?? '',
+      email: userData.email?.trim() ?? '',
+      nickname: userData.nickname?.trim() ?? '',
       id: Date.now().toString(),
       createdAt: dayjs().format('YYYY-MM-DD'),
     };

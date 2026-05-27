@@ -21,10 +21,10 @@ export default function RegisterPage() {
     return null;
   }
 
-  const normalizeStr = (str: string): string => str.trim().toLowerCase();
+  const normalizeStr = (str?: string): string => (str ?? '').trim().toLowerCase();
 
-  const validateUsernameUnique = async (_: unknown, value: string) => {
-    if (!value) return Promise.resolve();
+  const validateUsernameUnique = async (_: unknown, value?: string) => {
+    if (!value || !value.trim()) return Promise.resolve();
     const normalized = normalizeStr(value);
     const exists = users.some((u) => normalizeStr(u.username) === normalized);
     if (exists) {
@@ -33,8 +33,8 @@ export default function RegisterPage() {
     return Promise.resolve();
   };
 
-  const validateEmailUnique = async (_: unknown, value: string) => {
-    if (!value) return Promise.resolve();
+  const validateEmailUnique = async (_: unknown, value?: string) => {
+    if (!value || !value.trim()) return Promise.resolve();
     const normalized = normalizeStr(value);
     const exists = users.some((u) => normalizeStr(u.email) === normalized);
     if (exists) {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Droplets, Plus, Minus, Clock, Coffee, GlassWater, Wine, ThermometerSun } from 'lucide-react';
+import { Droplets, Plus, Minus, Clock, Coffee, GlassWater, Wine, ThermometerSun, MessageSquare } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Input';
@@ -15,6 +15,7 @@ export const IntakePage = () => {
   const [amount, setAmount] = useState(200);
   const [waterType, setWaterType] = useState('water');
   const [intakeTime, setIntakeTime] = useState(new Date().toISOString().slice(0, 16));
+  const [note, setNote] = useState('');
 
   const activeGoal = goals.find(g => g.isActive) || goals[0];
   const todayTotal = records
@@ -41,10 +42,12 @@ export const IntakePage = () => {
       waterType: waterType as any,
       intakeTime: new Date(intakeTime),
       source: 'manual',
+      note: note.trim() || undefined,
     });
     
     addToast({ type: 'success', message: `已记录 ${amount}ml ${WATER_TYPES.find(w => w.value === waterType)?.label}` });
     setAmount(200);
+    setNote('');
   };
 
   const waterTypeIcons: Record<string, React.ElementType> = {
@@ -173,6 +176,24 @@ export const IntakePage = () => {
               </p>
             </div>
 
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                <MessageSquare className="w-4 h-4 inline mr-1" />
+                备注信息
+              </label>
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all bg-gray-50 focus:bg-white resize-none"
+                placeholder="添加自定义备注（可选）"
+                rows={2}
+                maxLength={200}
+              />
+              <p className="text-xs text-gray-400 mt-1 text-right">
+                {note.length}/200
+              </p>
+            </div>
+
             <Button onClick={handleSubmit} size="lg" className="w-full gap-2">
               <Droplets className="w-5 h-5" />
               记录饮水
@@ -190,6 +211,7 @@ export const IntakePage = () => {
                 <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">时间</th>
                 <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">类型</th>
                 <th className="text-right py-3 px-4 text-sm font-medium text-gray-500">水量</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">备注</th>
               </tr>
             </thead>
             <tbody>
@@ -214,11 +236,16 @@ export const IntakePage = () => {
                     <td className="py-3 px-4 text-right">
                       <span className="text-sm font-semibold text-gray-900">{record.amountMl}ml</span>
                     </td>
+                    <td className="py-3 px-4">
+                      <span className="text-sm text-gray-500 truncate max-w-[120px] inline-block align-bottom">
+                        {record.note || '-'}
+                      </span>
+                    </td>
                   </tr>
                 ))}
               {records.filter(r => new Date(r.intakeTime).toDateString() === new Date().toDateString()).length === 0 && (
                 <tr>
-                  <td colSpan={3} className="py-8 text-center text-gray-400">
+                  <td colSpan={4} className="py-8 text-center text-gray-400">
                     今天还没有饮水记录
                   </td>
                 </tr>

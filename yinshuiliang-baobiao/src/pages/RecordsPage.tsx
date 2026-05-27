@@ -22,7 +22,8 @@ export const RecordsPage = () => {
       .filter(record => {
         const matchType = filterType === 'all' || record.waterType === filterType;
         const matchSearch = record.amountMl.toString().includes(searchTerm) ||
-          record.waterType.includes(searchTerm.toLowerCase());
+          record.waterType.includes(searchTerm.toLowerCase()) ||
+          (record.note && record.note.toLowerCase().includes(searchTerm.toLowerCase()));
         const matchDate = (!dateRange.start || new Date(record.intakeTime) >= new Date(dateRange.start)) &&
           (!dateRange.end || new Date(record.intakeTime) <= new Date(dateRange.end + 'T23:59:59'));
         return matchType && matchSearch && matchDate;
@@ -149,6 +150,7 @@ export const RecordsPage = () => {
                 <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">时间</th>
                 <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">类型</th>
                 <th className="text-right py-3 px-4 text-sm font-medium text-gray-500">水量</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">备注</th>
                 <th className="text-right py-3 px-4 text-sm font-medium text-gray-500">操作</th>
               </tr>
             </thead>
@@ -175,6 +177,11 @@ export const RecordsPage = () => {
                   <td className="py-3 px-4 text-right">
                     <span className="text-sm font-semibold text-gray-900">{record.amountMl}ml</span>
                   </td>
+                  <td className="py-3 px-4">
+                    <span className="text-sm text-gray-500 truncate max-w-[150px] inline-block align-bottom">
+                      {record.note || '-'}
+                    </span>
+                  </td>
                   <td className="py-3 px-4 text-right">
                     <div className="flex justify-end gap-1">
                       <button
@@ -195,7 +202,7 @@ export const RecordsPage = () => {
               ))}
               {filteredRecords.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center">
+                  <td colSpan={6} className="py-12 text-center">
                     <Droplets className="w-12 h-12 mx-auto mb-3 text-gray-300" />
                     <p className="text-gray-500">暂无记录</p>
                   </td>
@@ -244,6 +251,17 @@ export const RecordsPage = () => {
                 value={new Date(editingRecord.intakeTime).toISOString().slice(0, 16)}
                 onChange={(e) => setEditingRecord({ ...editingRecord, intakeTime: new Date(e.target.value) })}
                 className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">备注</label>
+              <textarea
+                value={editingRecord.note || ''}
+                onChange={(e) => setEditingRecord({ ...editingRecord, note: e.target.value })}
+                className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
+                rows={2}
+                maxLength={200}
+                placeholder="添加备注（可选）"
               />
             </div>
             <div className="flex gap-2 pt-4">
