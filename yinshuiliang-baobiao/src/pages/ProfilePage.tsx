@@ -144,7 +144,7 @@ export const ProfilePage = () => {
                 {isEditing ? (
                   <Select
                     value={formData.activityLevel}
-                    onChange={(e) => setFormData({ ...formData, activityLevel: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, activityLevel: e.target.value as any })}
                     className="w-full"
                   >
                     <option value="sedentary">久坐不动</option>
@@ -171,7 +171,7 @@ export const ProfilePage = () => {
                 {isEditing ? (
                   <Select
                     value={formData.climate}
-                    onChange={(e) => setFormData({ ...formData, climate: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, climate: e.target.value as any })}
                     className="w-full"
                   >
                     <option value="cold">寒冷</option>
