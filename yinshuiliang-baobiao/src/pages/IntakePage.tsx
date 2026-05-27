@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Droplets, Plus, Minus, Clock, Coffee, GlassWater, Wine, ThermometerSun, MessageSquare } from 'lucide-react';
+import { Droplets, Plus, Minus, Clock, Coffee, GlassWater, Wine, ThermometerSun, MessageSquare, Zap } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Input';
@@ -48,6 +48,16 @@ export const IntakePage = () => {
     addToast({ type: 'success', message: `已记录 ${amount}ml ${WATER_TYPES.find(w => w.value === waterType)?.label}` });
     setAmount(200);
     setNote('');
+  };
+
+  const handleQuickAdd = (quickAmount: number) => {
+    addRecord({
+      amountMl: quickAmount,
+      waterType: 'water',
+      intakeTime: new Date(),
+      source: 'manual',
+    });
+    addToast({ type: 'success', message: `快捷记录 ${quickAmount}ml 白开水` });
   };
 
   const waterTypeIcons: Record<string, React.ElementType> = {
@@ -201,6 +211,33 @@ export const IntakePage = () => {
           </div>
         </Card>
       </div>
+
+      <Card className="p-6 bg-gradient-to-r from-primary-50 to-cyan-50 border-primary-100">
+        <div className="flex items-center gap-3 mb-5">
+          <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
+            <Zap className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900">快捷录入</h3>
+            <p className="text-xs text-gray-500">一键记录常用饮水量，自动填充当前时间</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {QUICK_AMOUNTS.map(quickAmount => (
+            <button
+              key={quickAmount}
+              onClick={() => handleQuickAdd(quickAmount)}
+              className="group flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-primary-100 bg-white hover:border-primary-400 hover:shadow-md transition-all active:scale-95"
+            >
+              <div className="w-12 h-12 rounded-full bg-primary-100 group-hover:bg-primary-200 flex items-center justify-center transition-colors">
+                <Droplets className="w-6 h-6 text-primary-600" />
+              </div>
+              <span className="text-2xl font-bold text-gray-900">{quickAmount}</span>
+              <span className="text-xs text-gray-500">ml · 白开水</span>
+            </button>
+          ))}
+        </div>
+      </Card>
 
       <Card className="p-6">
         <h3 className="text-lg font-semibold text-gray-900 mb-4">今日记录</h3>

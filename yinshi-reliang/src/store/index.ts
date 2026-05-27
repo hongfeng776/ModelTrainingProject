@@ -10,6 +10,14 @@ import {
   mockWeeklyStats,
 } from '@/data/mockData';
 import { calculateBMR, calculateTDEE, calculateNutrientGoals, calculateBMI } from '@/utils/calculator';
+import {
+  uploadToCloud,
+  downloadFromCloud,
+  getSyncStatus,
+  markPendingChanges,
+  SyncStatus,
+  CloudBackup,
+} from '@/services/cloudSync';
 import dayjs from 'dayjs';
 
 const USER_STORAGE_KEY = 'diet-system-users';
@@ -156,6 +164,10 @@ interface AppState {
   updateSettings: (settings: Partial<SystemSettings>) => void;
   syncUserBMR: () => void;
   getUserBMRInfo: () => { bmr: number; tdee: number; bmi: number; nutrientGoals: { protein: number; fat: number; carbs: number }; referenceCalories: number };
+  resetUser: () => void;
+  getCloudSyncStatus: () => SyncStatus;
+  syncToCloud: () => Promise<{ success: boolean; message: string }>;
+  restoreFromCloud: () => Promise<{ success: boolean; message: string }>;
   getTodayRecords: () => DietRecord[];
   getTodayTotal: () => { calories: number; protein: number; fat: number; carbs: number };
   getMealRecords: (mealType: MealType) => DietRecord | undefined;
@@ -395,6 +407,129 @@ export const useAppStore = create<AppState>((set, get) => ({
     const bmi = calculateBMI(currentUser.weight, currentUser.height);
     const nutrientGoals = calculateNutrientGoals(tdee);
     return { bmr, tdee, bmi, nutrientGoals, referenceCalories: tdee };
+  },
+
+  resetUser: () => {
+    const currentUser = get().user;
+    if (!currentUser) return;
+
+    const defaultUser: Partial<User> = {
+      gender: 'male',
+      age: 25,
+      height: 170,
+      weight: 65,
+      activityLevel: 1.2,
+      targetWeight: 65,
+    };
+
+    const updatedUser = { ...currentUser, ...defaultUser };
+    const tdee = calculateTDEE(updatedUser);
+    const nutrientGoals = calculateNutrientGoals(tdee);
+    const users = get().users;
+    const userIndex = users.findIndex((u) => u.id === currentUser.id);
+
+    if (userIndex !== -1) {
+      const updatedUsers = [...users];
+      updatedUsers[userIndex] = updatedUser;
+      set({
+        user: updatedUser,
+        users: updatedUsers,
+        nutritionGoal: {
+          ...get().nutritionGoal,
+          targetCalories: tdee,
+          targetProtein: nutrientGoals.protein,
+          targetFat: nutrientGoals.fat,
+          targetCarbs: nutrientGoals.carbs,
+        },
+      });
+      saveUsers(updatedUsers);
+    } else {
+      set({
+        user: updatedUser,
+        nutritionGoal: {
+          ...get().nutritionGoal,
+          targetCalories: tdee,
+          targetProtein: nutrientGoals.protein,
+          targetFat: nutrientGoals.fat,
+          targetCarbs: nutrientGoals.carbs,
+        },
+      });
+    }
+
+    if (currentUser.id) {
+      markPendingChanges(currentUser.id);
+    }
+  },
+
+  getCloudSyncStatus: () => {
+    const currentUser = get().user;
+    if (!currentUser) {
+      return { lastSyncTime: null, isSyncing: false, hasPendingChanges: false };
+    }
+    return getSyncStatus(currentUser.id);
+  },
+
+  syncToCloud: async () => {
+    const currentUser = get().user;
+    if (!currentUser) {
+      return { success: false, message: '用户未登录' };
+    }
+
+    const customFoods = get().foods.filter((f) => f.isCustom && f.userId === currentUser.id);
+    const result = await uploadToCloud(currentUser.id, {
+      user: currentUser,
+      dietRecords: get().dietRecords.filter((r) => r.userId === currentUser.id),
+      nutritionGoal: get().nutritionGoal,
+      customFoods,
+    });
+
+    return result;
+  },
+
+  restoreFromCloud: async () => {
+    const currentUser = get().user;
+    if (!currentUser) {
+      return { success: false, message: '用户未登录' };
+    }
+
+    const result = await downloadFromCloud(currentUser.id);
+    if (result.success && result.data) {
+      const backup = result.data as CloudBackup;
+      const users = get().users;
+      const userIndex = users.findIndex((u) => u.id === currentUser.id);
+
+      if (userIndex !== -1) {
+        const updatedUsers = [...users];
+        updatedUsers[userIndex] = backup.user;
+        set({
+          user: backup.user,
+          users: updatedUsers,
+          nutritionGoal: backup.nutritionGoal,
+        });
+        saveUsers(updatedUsers);
+      } else {
+        set({
+          user: backup.user,
+          nutritionGoal: backup.nutritionGoal,
+        });
+      }
+
+      set((state) => ({
+        dietRecords: [
+          ...state.dietRecords.filter((r) => r.userId !== currentUser.id),
+          ...backup.dietRecords,
+        ],
+      }));
+
+      set((state) => ({
+        foods: [
+          ...state.foods.filter((f) => !(f.isCustom && f.userId === currentUser.id)),
+          ...backup.customFoods,
+        ],
+      }));
+    }
+
+    return { success: result.success, message: result.message };
   },
 
   getTodayRecords: () => {

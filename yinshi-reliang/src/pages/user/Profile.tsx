@@ -1,17 +1,67 @@
-import { useState, useEffect } from 'react';
-import { User, Mail, Calendar, Ruler, Scale, Activity, Target, RefreshCw, Zap, Heart } from 'lucide-react';
-import { Card, Form, Input, InputNumber, Select, Button, Avatar, message, Radio, Tag } from 'antd';
+import { useState, useEffect, useRef } from 'react';
+import {
+  User,
+  Mail,
+  Calendar,
+  Ruler,
+  Scale,
+  Activity,
+  Target,
+  RefreshCw,
+  Zap,
+  Heart,
+  Camera,
+  Cloud,
+  CloudUpload,
+  CloudDownload,
+  RotateCcw,
+  Upload,
+} from 'lucide-react';
+import {
+  Card,
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  Button,
+  Avatar,
+  message,
+  Radio,
+  Tag,
+  Modal,
+  Upload as AntUpload,
+} from 'antd';
 import { useAppStore } from '@/store';
-import { calculateBMI, getBMIStatus, calculateBMR, calculateTDEE, calculateNutrientGoals } from '@/utils/calculator';
+import {
+  calculateBMI,
+  getBMIStatus,
+  calculateBMR,
+  calculateTDEE,
+  calculateNutrientGoals,
+} from '@/utils/calculator';
 import { ACTIVITY_LEVELS } from '@/types';
+import { uploadAvatar } from '@/services/cloudSync';
+import type { UploadProps } from 'antd';
 
 const { Option } = Select;
+const { confirm } = Modal;
 
 export default function ProfilePage() {
-  const { user, updateUser, getUserBMRInfo } = useAppStore();
+  const {
+    user,
+    updateUser,
+    getUserBMRInfo,
+    resetUser,
+    syncToCloud,
+    restoreFromCloud,
+    getCloudSyncStatus,
+  } = useAppStore();
   const [form] = Form.useForm();
   const [editing, setEditing] = useState(false);
   const [bmrSynced, setBmrSynced] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (user) {
@@ -27,6 +77,7 @@ export default function ProfilePage() {
   const tdee = calculateTDEE(user);
   const nutrientGoals = calculateNutrientGoals(tdee);
   const bmrInfo = getUserBMRInfo();
+  const syncStatus = getCloudSyncStatus();
 
   const handleSave = (values: any) => {
     const bodyFields = ['gender', 'age', 'height', 'weight', 'activityLevel'] as const;
@@ -46,28 +97,154 @@ export default function ProfilePage() {
     }
   };
 
+  const handleReset = () => {
+    confirm({
+      title: '确认重置',
+      content: '确定要将个人档案重置为默认值吗？这将重置您的身体数据和营养目标。',
+      okText: '确认重置',
+      cancelText: '取消',
+      okType: 'danger',
+      onOk: () => {
+        resetUser();
+        form.setFieldsValue({
+          gender: 'male',
+          age: 25,
+          height: 170,
+          weight: 65,
+          activityLevel: 1.2,
+          targetWeight: 65,
+        });
+        message.success('档案已重置');
+      },
+    });
+  };
+
+  const handleSyncToCloud = async () => {
+    setSyncing(true);
+    const result = await syncToCloud();
+    setSyncing(false);
+    if (result.success) {
+      message.success(result.message);
+    } else {
+      message.error(result.message);
+    }
+  };
+
+  const handleRestoreFromCloud = async () => {
+    confirm({
+      title: '确认恢复',
+      content: '确定要从云端恢复数据吗？这将覆盖当前的所有数据。',
+      okText: '确认恢复',
+      cancelText: '取消',
+      onOk: async () => {
+        setSyncing(true);
+        const result = await restoreFromCloud();
+        setSyncing(false);
+        if (result.success) {
+          message.success(result.message);
+        } else {
+          message.error(result.message);
+        }
+      },
+    });
+  };
+
+  const handleAvatarUpload: UploadProps['customRequest'] = async ({ file }) => {
+    setUploadingAvatar(true);
+    const result = await uploadAvatar(user.id, file as File);
+    setUploadingAvatar(false);
+    if (result.success && result.url) {
+      updateUser({ avatar: result.url });
+      message.success('头像上传成功');
+    } else {
+      message.error(result.message);
+    }
+  };
+
+  const lastSyncTime = syncStatus.lastSyncTime
+    ? new Date(syncStatus.lastSyncTime).toLocaleString('zh-CN')
+    : '从未同步';
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-800">个人信息</h1>
-        <Button
-          type="primary"
-          onClick={() => setEditing(!editing)}
-          className="bg-emerald-500 hover:bg-emerald-600"
-        >
-          {editing ? '取消编辑' : '编辑信息'}
-        </Button>
+        <div className="flex items-center gap-4">
+          <h1 className="text-2xl font-bold text-gray-800">个人信息</h1>
+          <div className="flex items-center gap-2">
+            {syncStatus.hasPendingChanges && (
+              <Tag color="orange" icon={<RefreshCw size={12} />}>
+                有未同步更改
+              </Tag>
+            )}
+            {syncing && (
+              <Tag color="processing" icon={<RefreshCw size={12} className="animate-spin" />}>
+                同步中...
+              </Tag>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            icon={<RotateCcw size={16} />}
+            onClick={handleReset}
+            disabled={editing || syncing}
+          >
+            一键重置
+          </Button>
+          <Button
+            icon={<CloudDownload size={16} />}
+            onClick={handleRestoreFromCloud}
+            disabled={editing || syncing}
+          >
+            云端恢复
+          </Button>
+          <Button
+            type="primary"
+            icon={<CloudUpload size={16} />}
+            onClick={handleSyncToCloud}
+            disabled={editing || syncing}
+            className="bg-blue-500 hover:bg-blue-600"
+          >
+            同步云端
+          </Button>
+          <Button
+            type="primary"
+            onClick={() => setEditing(!editing)}
+            className="bg-emerald-500 hover:bg-emerald-600"
+          >
+            {editing ? '取消编辑' : '编辑信息'}
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="col-span-1 border-0 shadow-md">
           <div className="text-center">
-            <Avatar
-              size={100}
-              src={user.avatar}
-              icon={<User size={40} />}
-              className="bg-emerald-100 mx-auto"
-            />
+            <div className="relative inline-block">
+              <Avatar
+                size={100}
+                src={user.avatar}
+                icon={<User size={40} />}
+                className="bg-emerald-100 mx-auto cursor-pointer hover:opacity-80 transition-opacity"
+                onClick={() => editing && fileInputRef.current?.click()}
+              />
+              {editing && (
+                <div
+                  className="absolute bottom-0 right-0 w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center cursor-pointer hover:bg-emerald-600 transition-colors"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Camera size={16} className="text-white" />
+                </div>
+              )}
+              <AntUpload
+                customRequest={handleAvatarUpload}
+                showUploadList={false}
+                accept="image/*"
+                disabled={!editing || uploadingAvatar}
+              >
+                <input ref={fileInputRef} type="file" className="hidden" accept="image/*" />
+              </AntUpload>
+            </div>
             <h2 className="text-xl font-bold text-gray-800 mt-4">{user.nickname}</h2>
             <p className="text-gray-500 text-sm">@{user.username}</p>
             <p className="text-gray-500 text-xs mt-1">{user.email}</p>
@@ -78,6 +255,10 @@ export default function ProfilePage() {
               >
                 BMI {bmi} · {bmiStatus.status}
               </span>
+            </div>
+            <div className="mt-4 text-xs text-gray-400 flex items-center justify-center gap-1">
+              <Cloud size={12} />
+              <span>上次同步: {lastSyncTime}</span>
             </div>
           </div>
 
@@ -200,7 +381,12 @@ export default function ProfilePage() {
 
             {editing && (
               <Form.Item className="mt-4 mb-0">
-                <Button type="primary" htmlType="submit" size="large" className="w-full bg-emerald-500 hover:bg-emerald-600">
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  size="large"
+                  className="w-full bg-emerald-500 hover:bg-emerald-600"
+                >
                   保存修改
                 </Button>
               </Form.Item>
