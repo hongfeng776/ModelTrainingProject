@@ -12,6 +12,12 @@ export interface User {
   status: 'active' | 'inactive';
   initialPassword: string;
   createdAt: string;
+  customPermissions?: CustomPermissions;
+}
+
+export interface CustomPermissions {
+  added: string[];
+  removed: string[];
 }
 
 export interface ChangePasswordRequest {
@@ -177,4 +183,14 @@ export interface MenuItem {
   path?: string;
   children?: MenuItem[];
   permission?: string;
+}
+
+export interface PermissionItem {
+  key: string;
+  label: string;
+}
+
+export interface PermissionGroup {
+  name: string;
+  permissions: PermissionItem[];
 }

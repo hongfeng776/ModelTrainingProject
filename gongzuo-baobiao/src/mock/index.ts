@@ -1,4 +1,81 @@
-import { User, Role, Department, Task, Timesheet } from '@/types';
+import { User, Role, Department, Task, Timesheet, PermissionGroup } from '@/types';
+
+export const permissionGroups: PermissionGroup[] = [
+  {
+    name: '账号权限',
+    permissions: [
+      { key: 'account:users', label: '用户管理' },
+      { key: 'account:roles', label: '角色配置' },
+    ],
+  },
+  {
+    name: '部门人员',
+    permissions: [
+      { key: 'department:list', label: '部门管理' },
+      { key: 'department:staff', label: '员工管理' },
+    ],
+  },
+  {
+    name: '任务管理',
+    permissions: [
+      { key: 'task:view', label: '查看任务' },
+      { key: 'task:create', label: '创建任务' },
+      { key: 'task:manage', label: '管理任务' },
+    ],
+  },
+  {
+    name: '工时管理',
+    permissions: [
+      { key: 'timesheet:create', label: '填报工时' },
+      { key: 'timesheet:audit', label: '审核工时' },
+    ],
+  },
+  {
+    name: '报表统计',
+    permissions: [
+      { key: 'statistics:view', label: '查看统计' },
+      { key: 'report:templates', label: '报表模板' },
+      { key: 'report:create', label: '新增报表' },
+      { key: 'report:delete', label: '删除报表' },
+    ],
+  },
+  {
+    name: '数据操作',
+    permissions: [
+      { key: 'data:delete', label: '删除数据' },
+      { key: 'data:export', label: '导出文件' },
+      { key: 'data:import', label: '导入数据' },
+    ],
+  },
+  {
+    name: '数据可视化',
+    permissions: [
+      { key: 'visualization:view', label: '查看图表' },
+      { key: 'visualization:dashboard', label: '综合看板' },
+    ],
+  },
+  {
+    name: '预警管理',
+    permissions: [
+      { key: 'warning:rules', label: '预警规则' },
+      { key: 'warning:view', label: '查看预警' },
+    ],
+  },
+  {
+    name: '归档备份',
+    permissions: [
+      { key: 'archive:manage', label: '归档管理' },
+      { key: 'archive:backup', label: '备份管理' },
+    ],
+  },
+  {
+    name: '日志审计',
+    permissions: [
+      { key: 'audit:operation', label: '操作日志' },
+      { key: 'audit:login', label: '登录日志' },
+    ],
+  },
+];
 
 export const mockRoles: Role[] = [
   {
@@ -12,15 +89,29 @@ export const mockRoles: Role[] = [
     id: 2,
     name: '部门主管',
     description: '管理本部门人员和任务',
-    permissions: ['task:manage', 'timesheet:audit', 'department:view', 'statistics:view'],
+    permissions: ['task:view', 'task:create', 'task:manage', 'timesheet:audit', 'department:list', 'department:staff', 'statistics:view', 'report:templates', 'data:export', 'visualization:view', 'warning:view'],
     createdAt: '2024-01-01 00:00:00',
   },
   {
     id: 3,
     name: '普通员工',
     description: '填报工时和查看任务',
-    permissions: ['task:view', 'timesheet:create', 'statistics:view'],
+    permissions: ['task:view', 'timesheet:create', 'statistics:view', 'visualization:view'],
     createdAt: '2024-01-01 00:00:00',
+  },
+  {
+    id: 4,
+    name: '数据分析师',
+    description: '查看和导出统计数据',
+    permissions: ['statistics:view', 'report:templates', 'report:create', 'data:export', 'visualization:view', 'visualization:dashboard', 'warning:view'],
+    createdAt: '2024-03-15 00:00:00',
+  },
+  {
+    id: 5,
+    name: '审计员',
+    description: '查看系统日志和审计数据',
+    permissions: ['audit:operation', 'audit:login', 'statistics:view', 'warning:view', 'warning:rules'],
+    createdAt: '2024-04-01 00:00:00',
   },
 ];
 
