@@ -10,8 +10,11 @@ export interface User {
   avatar?: string;
   role: UserRole;
   profile?: {
-    birthday?: string;
+    gender?: 'male' | 'female' | 'other';
+    age?: number;
+    height?: number;
     weight?: number;
+    birthday?: string;
     activityLevel?: 'sedentary' | 'light' | 'moderate' | 'active' | 'veryActive';
     climate?: 'cold' | 'moderate' | 'warm' | 'hot';
   };

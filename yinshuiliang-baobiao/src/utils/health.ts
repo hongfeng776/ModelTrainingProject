@@ -254,10 +254,13 @@ const calculateAvoidanceScore = (records: IntakeRecord[]): number => {
 export const calculateRecommendedDailyIntake = (
   weight: number,
   activityLevel: string,
-  climate: string
+  climate: string,
+  gender?: string,
+  age?: number,
+  height?: number
 ): number => {
   let base = weight * 30;
-  
+
   const activityMultipliers: { [key: string]: number } = {
     sedentary: 1.0,
     light: 1.1,
@@ -265,17 +268,40 @@ export const calculateRecommendedDailyIntake = (
     active: 1.3,
     veryActive: 1.4,
   };
-  
+
   const climateMultipliers: { [key: string]: number } = {
     cold: 0.9,
     moderate: 1.0,
     warm: 1.1,
     hot: 1.2,
   };
-  
+
   base *= activityMultipliers[activityLevel] || 1.0;
   base *= climateMultipliers[climate] || 1.0;
-  
+
+  if (gender === 'male') {
+    base *= 1.05;
+  } else if (gender === 'female') {
+    base *= 0.95;
+  }
+
+  if (age !== undefined) {
+    if (age < 18) {
+      base *= 0.85;
+    } else if (age >= 55) {
+      base *= 0.9;
+    }
+  }
+
+  if (height !== undefined && weight > 0) {
+    const bmi = weight / ((height / 100) ** 2);
+    if (bmi > 25) {
+      base *= 1.05;
+    } else if (bmi < 18.5) {
+      base *= 0.95;
+    }
+  }
+
   return Math.round(base / 100) * 100;
 };
 

@@ -22,7 +22,10 @@ export const GoalsPage = () => {
   const recommendedIntake = calculateRecommendedDailyIntake(
     user?.profile?.weight || 65,
     user?.profile?.activityLevel || 'moderate',
-    user?.profile?.climate || 'moderate'
+    user?.profile?.climate || 'moderate',
+    user?.profile?.gender,
+    user?.profile?.age,
+    user?.profile?.height
   );
 
   const handleAddNew = () => {

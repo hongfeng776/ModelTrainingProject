@@ -270,4 +270,51 @@ export default function RegisterPage() {
                   max={300}
                   className="w-full"
                   placeholder="请输入体重"
-                  addonAfter={<Scale size={16} className="text-gray-400
+                  addonAfter={<Scale size={16} className="text-gray-400" />}
+                />
+              </Form.Item>
+
+              <Form.Item
+                name="activityLevel"
+                label="活动水平"
+                rules={[{ required: true, message: '请选择活动水平' }]}
+              >
+                <Select placeholder="请选择您的日常活动水平">
+                  {ACTIVITY_LEVELS.map((level) => (
+                    <Option key={level.value} value={level.value}>
+                      {level.label} - {level.description}
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
+
+              <div className="flex gap-3">
+                <Button block onClick={handlePrev} className="h-12 rounded-lg">
+                  上一步
+                </Button>
+                <Button
+                  type="primary"
+                  block
+                  loading={loading}
+                  onClick={handleSubmit}
+                  className="bg-emerald-500 hover:bg-emerald-600 h-12 rounded-lg font-medium"
+                >
+                  完成注册
+                </Button>
+              </div>
+            </div>
+          )}
+        </Form>
+
+        <div className="text-center mt-6">
+          <Text type="secondary">
+            已有账户？{' '}
+            <Link to="/login" className="text-emerald-500 hover:text-emerald-600 font-medium">
+              立即登录
+            </Link>
+          </Text>
+        </div>
+      </Card>
+    </div>
+  );
+}
