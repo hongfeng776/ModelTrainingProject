@@ -56,11 +56,11 @@ export const SettingsPage = () => {
               </div>
               <Select
                 value={settings.language}
-                onChange={(e) => updateSettings({ language: e.target.value })}
+                onChange={(e) => updateSettings({ language: e.target.value as any })}
                 className="w-32"
               >
                 <option value="zh-CN">简体中文</option>
-                <option value="en-US">English</option>
+                <option value="en">English</option>
               </Select>
             </div>
 
