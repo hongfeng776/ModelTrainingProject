@@ -1,0 +1,146 @@
+export interface User {
+  id: number;
+  username: string;
+  realName: string;
+  email: string;
+  phone: string;
+  avatar?: string;
+  departmentId: number;
+  roleId: number;
+  status: 'active' | 'inactive';
+  createdAt: string;
+}
+
+export interface Role {
+  id: number;
+  name: string;
+  description: string;
+  permissions: string[];
+  createdAt: string;
+}
+
+export interface Department {
+  id: number;
+  name: string;
+  parentId: number | null;
+  leader: string;
+  description: string;
+  children?: Department[];
+}
+
+export interface Task {
+  id: number;
+  title: string;
+  description: string;
+  assigneeId: number;
+  creatorId: number;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  startDate: string;
+  endDate: string;
+  estimatedHours: number;
+  actualHours?: number;
+  createdAt: string;
+}
+
+export interface Timesheet {
+  id: number;
+  userId: number;
+  taskId: number;
+  workDate: string;
+  hours: number;
+  description: string;
+  status: 'draft' | 'submitted' | 'approved' | 'rejected';
+  auditorId?: number;
+  rejectReason?: string;
+  createdAt: string;
+}
+
+export interface OperationLog {
+  id: number;
+  userId: number;
+  username: string;
+  module: string;
+  action: string;
+  ip: string;
+  userAgent: string;
+  createdAt: string;
+}
+
+export interface LoginLog {
+  id: number;
+  userId: number;
+  username: string;
+  ip: string;
+  userAgent: string;
+  success: boolean;
+  createdAt: string;
+}
+
+export interface WarningRule {
+  id: number;
+  name: string;
+  type: string;
+  threshold: number;
+  operator: string;
+  enabled: boolean;
+  createdAt: string;
+}
+
+export interface WarningRecord {
+  id: number;
+  ruleId: number;
+  ruleName: string;
+  type: string;
+  message: string;
+  level: 'info' | 'warning' | 'error';
+  status: 'pending' | 'processed' | 'ignored';
+  createdAt: string;
+}
+
+export interface ReportTemplate {
+  id: number;
+  name: string;
+  type: string;
+  description: string;
+  config: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface ReportRecord {
+  id: number;
+  templateId: number;
+  templateName: string;
+  generatedBy: number;
+  generatedAt: string;
+  fileUrl: string;
+  status: 'generating' | 'completed' | 'failed';
+}
+
+export interface BackupRecord {
+  id: number;
+  filename: string;
+  size: number;
+  type: 'manual' | 'auto';
+  createdAt: string;
+}
+
+export interface SharedReport {
+  id: string;
+  reportId: number;
+  reportName: string;
+  createdBy: number;
+  expiresAt: string;
+  password?: string;
+  viewCount: number;
+  createdAt: string;
+}
+
+export interface MenuItem {
+  key: string;
+  label: string;
+  icon?: string;
+  path?: string;
+  children?: MenuItem[];
+  permission?: string;
+}

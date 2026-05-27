@@ -1,0 +1,79 @@
+import dayjs from 'dayjs';
+
+export const formatDate = (date: string | Date, format = 'YYYY-MM-DD') => {
+  return dayjs(date).format(format);
+};
+
+export const formatDateTime = (date: string | Date) => {
+  return dayjs(date).format('YYYY-MM-DD HH:mm:ss');
+};
+
+export const formatFileSize = (bytes: number) => {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
+
+export const formatDuration = (hours: number) => {
+  const h = Math.floor(hours);
+  const m = Math.round((hours - h) * 60);
+  return m > 0 ? `${h}小时${m}分钟` : `${h}小时`;
+};
+
+export const getStatusColor = (status: string) => {
+  const colorMap: Record<string, string> = {
+    active: 'text-green-600 bg-green-50',
+    inactive: 'text-gray-600 bg-gray-50',
+    pending: 'text-yellow-600 bg-yellow-50',
+    in_progress: 'text-blue-600 bg-blue-50',
+    completed: 'text-green-600 bg-green-50',
+    cancelled: 'text-gray-600 bg-gray-50',
+    draft: 'text-gray-600 bg-gray-50',
+    submitted: 'text-blue-600 bg-blue-50',
+    approved: 'text-green-600 bg-green-50',
+    rejected: 'text-red-600 bg-red-50',
+    generating: 'text-blue-600 bg-blue-50',
+    failed: 'text-red-600 bg-red-50',
+  };
+  return colorMap[status] || 'text-gray-600 bg-gray-50';
+};
+
+export const getPriorityColor = (priority: string) => {
+  const colorMap: Record<string, string> = {
+    low: 'text-gray-600 bg-gray-50',
+    medium: 'text-blue-600 bg-blue-50',
+    high: 'text-orange-600 bg-orange-50',
+    urgent: 'text-red-600 bg-red-50',
+  };
+  return colorMap[priority] || 'text-gray-600 bg-gray-50';
+};
+
+export const getStatusText = (status: string) => {
+  const textMap: Record<string, string> = {
+    active: '启用',
+    inactive: '禁用',
+    pending: '待开始',
+    in_progress: '进行中',
+    completed: '已完成',
+    cancelled: '已取消',
+    draft: '草稿',
+    submitted: '已提交',
+    approved: '已通过',
+    rejected: '已驳回',
+    generating: '生成中',
+    failed: '失败',
+  };
+  return textMap[status] || status;
+};
+
+export const getPriorityText = (priority: string) => {
+  const textMap: Record<string, string> = {
+    low: '低',
+    medium: '中',
+    high: '高',
+    urgent: '紧急',
+  };
+  return textMap[priority] || priority;
+};

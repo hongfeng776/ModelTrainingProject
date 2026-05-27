@@ -1,0 +1,11 @@
+export { DashboardPage } from './DashboardPage';
+export { IntakePage } from './IntakePage';
+export { RecordsPage } from './RecordsPage';
+export { StatisticsPage } from './StatisticsPage';
+export { GoalsPage } from './GoalsPage';
+export { HealthPage } from './HealthPage';
+export { ExportPage } from './ExportPage';
+export { ProfilePage } from './ProfilePage';
+export { SettingsPage } from './SettingsPage';
+export { LoginPage } from './auth/LoginPage';
+export { RegisterPage } from './auth/RegisterPage';
