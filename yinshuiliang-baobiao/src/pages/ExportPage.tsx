@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Input';
 import { useIntakeStore } from '@/store';
 import { exportToExcel, exportToCSV, exportToPDF, exportToJSON, generateShareLink } from '@/utils/export';
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { formatDate } from '@/utils/date';
 
 export const ExportPage = () => {
   const { records } = useIntakeStore();
@@ -15,43 +15,92 @@ export const ExportPage = () => {
   const [exportResult, setExportResult] = useState<{ success: boolean; message: string } | null>(null);
 
   const formatOptions = [
-    { value: 'excel', label: 'Excel (.xlsx)', icon: FileSpreadsheet, color: 'text-green-600 bg-green-50' },
-    { value: 'csv', label: 'CSV (.csv)', icon: FileText, color: 'text-blue-600 bg-blue-50' },
-    { value: 'pdf', label: 'PDF (.pdf)', icon: FileText, color: 'text-red-600 bg-red-50' },
-    { value: 'json', label: 'JSON (.json)', icon: FileJson, color: 'text-purple-600 bg-purple-50' },
+    { value: 'excel', label: 'Excel (.xlsx)', icon: FileSpreadsheet, color: 'text-green-600 bg-green-50', ext: 'xlsx' },
+    { value: 'csv', label: 'CSV (.csv)', icon: FileText, color: 'text-blue-600 bg-blue-50', ext: 'csv' },
+    { value: 'pdf', label: 'PDF (.pdf)', icon: FileText, color: 'text-red-600 bg-red-50', ext: 'pdf' },
+    { value: 'json', label: 'JSON (.json)', icon: FileJson, color: 'text-purple-600 bg-purple-50', ext: 'json' },
   ];
 
   const periodOptions = [
-    { value: 'week', label: '最近一周' },
-    { value: 'month', label: '最近一月' },
-    { value: 'quarter', label: '最近三月' },
-    { value: 'year', label: '最近一年' },
-    { value: 'all', label: '全部数据' },
+    { value: 'week', label: '最近一周', cnLabel: '近一周' },
+    { value: 'month', label: '最近一月', cnLabel: '近一月' },
+    { value: 'quarter', label: '最近三月', cnLabel: '近三月' },
+    { value: 'year', label: '最近一年', cnLabel: '近一年' },
+    { value: 'all', label: '全部数据', cnLabel: '全部' },
   ];
+
+  const generateFileName = (): string => {
+    const today = formatDate(new Date());
+    const periodInfo = periodOptions.find(p => p.value === period)?.cnLabel || '数据';
+    return `饮水记录_${periodInfo}_${today}`;
+  };
+
+  const getDateRange = () => {
+    const now = new Date();
+    const endDate = formatDate(now);
+    
+    switch (period) {
+      case 'week':
+        return { startDate: formatDate(new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)), endDate };
+      case 'month':
+        return { startDate: formatDate(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)), endDate };
+      case 'quarter':
+        return { startDate: formatDate(new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000)), endDate };
+      case 'year':
+        return { startDate: formatDate(new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000)), endDate };
+      default:
+        return { startDate: undefined, endDate: undefined };
+    }
+  };
+
+  const getFilteredRecords = () => {
+    const { startDate, endDate } = getDateRange();
+    if (!startDate) return records;
+    
+    return records.filter(r => {
+      const recordDate = formatDate(r.intakeTime);
+      return recordDate >= startDate && recordDate <= endDate;
+    });
+  };
 
   const handleExport = async () => {
     setIsExporting(true);
     setExportResult(null);
     
     try {
-      let result;
+      const filteredRecords = getFilteredRecords();
+      const { startDate, endDate } = getDateRange();
+      const fileName = generateFileName();
+      
+      const options = {
+        format: format as any,
+        period: period as any,
+        startDate,
+        endDate,
+        includeCharts: format === 'pdf',
+        includeAnalysis: format === 'excel' || format === 'pdf',
+        dataFields: [],
+        fileName,
+      };
+      
       switch (format) {
         case 'excel':
-          result = await exportToExcel(records, period as any);
+          exportToExcel(filteredRecords, options);
           break;
         case 'csv':
-          result = await exportToCSV(records, period as any);
+          exportToCSV(filteredRecords, options);
           break;
         case 'pdf':
-          result = await exportToPDF(records, period as any);
+          await exportToPDF(filteredRecords, options);
           break;
         case 'json':
-          result = await exportToJSON(records, period as any);
+          exportToJSON(filteredRecords, options);
           break;
       }
       
-      setExportResult({ success: true, message: '导出成功！文件已开始下载' });
+      setExportResult({ success: true, message: `导出成功！文件已保存为：${fileName}` });
     } catch (error) {
+      console.error('Export error:', error);
       setExportResult({ success: false, message: '导出失败，请重试' });
     } finally {
       setIsExporting(false);
@@ -59,7 +108,8 @@ export const ExportPage = () => {
   };
 
   const handleShare = () => {
-    const link = generateShareLink(records, period as any);
+    const filteredRecords = getFilteredRecords();
+    const link = generateShareLink(filteredRecords, period);
     navigator.clipboard.writeText(link);
     setExportResult({ success: true, message: '分享链接已复制到剪贴板' });
   };
