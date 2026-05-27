@@ -4,6 +4,7 @@ import Login from '@/pages/Login';
 import Dashboard from '@/pages/Dashboard';
 import UserList from '@/pages/Account/UserList';
 import RoleConfig from '@/pages/Account/RoleConfig';
+import Profile from '@/pages/Account/Profile';
 import DepartmentList from '@/pages/Department/DepartmentList';
 import StaffList from '@/pages/Department/StaffList';
 import TaskList from '@/pages/Task/TaskList';
@@ -38,6 +39,7 @@ const router = createBrowserRouter([
       { path: 'dashboard', element: <Dashboard /> },
       { path: 'account/users', element: <UserList /> },
       { path: 'account/roles', element: <RoleConfig /> },
+      { path: 'account/profile', element: <Profile /> },
       { path: 'department/list', element: <DepartmentList /> },
       { path: 'department/staff', element: <StaffList /> },
       { path: 'task/list', element: <TaskList /> },

@@ -27,7 +27,7 @@ const Sidebar = () => {
     return location.pathname === path || location.pathname.startsWith(path + '/');
   };
 
-  const renderMenuItem = (item: (typeof mockMenuItems)[0] & { icon?: string; children?: any[] }, level = 0) => {
+  const renderMenuItem = (item: { key: string; label: string; icon?: string; path?: string; children?: any[]; permission?: string }, level = 0) => {
     const hasChildren = item.children && item.children.length > 0;
     const isOpen = openMenus.includes(item.key);
     const active = isActive(item.path);

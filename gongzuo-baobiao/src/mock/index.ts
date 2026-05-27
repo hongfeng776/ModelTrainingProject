@@ -269,6 +269,7 @@ export const mockMenuItems = [
     children: [
       { key: 'users', label: '用户列表', path: '/account/users', permission: 'account:users' },
       { key: 'roles', label: '角色配置', path: '/account/roles', permission: 'account:roles' },
+      { key: 'profile', label: '个人中心', path: '/account/profile' },
     ],
   },
   {

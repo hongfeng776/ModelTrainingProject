@@ -13,13 +13,35 @@ export default function RegisterPage() {
   const [form] = Form.useForm();
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
-  const { register, isAuthenticated } = useAppStore();
+  const { register, isAuthenticated, users } = useAppStore();
   const navigate = useNavigate();
 
   if (isAuthenticated) {
     navigate('/');
     return null;
   }
+
+  const normalizeStr = (str: string): string => str.trim().toLowerCase();
+
+  const validateUsernameUnique = async (_: unknown, value: string) => {
+    if (!value) return Promise.resolve();
+    const normalized = normalizeStr(value);
+    const exists = users.some((u) => normalizeStr(u.username) === normalized);
+    if (exists) {
+      return Promise.reject(new Error('该用户名已被注册'));
+    }
+    return Promise.resolve();
+  };
+
+  const validateEmailUnique = async (_: unknown, value: string) => {
+    if (!value) return Promise.resolve();
+    const normalized = normalizeStr(value);
+    const exists = users.some((u) => normalizeStr(u.email) === normalized);
+    if (exists) {
+      return Promise.reject(new Error('该邮箱已被注册'));
+    }
+    return Promise.resolve();
+  };
 
   const handleNext = async () => {
     try {
@@ -37,19 +59,19 @@ export default function RegisterPage() {
 
   const handleSubmit = async () => {
     try {
-      const values = await form.validateFields();
+      const allValues = await form.validateFields();
       setLoading(true);
 
       const userData: Omit<User, 'id' | 'createdAt'> = {
-        username: values.username,
-        nickname: values.nickname,
-        email: values.email,
-        password: values.password,
-        gender: values.gender,
-        age: values.age,
-        height: values.height,
-        weight: values.weight,
-        activityLevel: values.activityLevel,
+        username: allValues.username,
+        nickname: allValues.nickname,
+        email: allValues.email,
+        password: allValues.password,
+        gender: allValues.gender,
+        age: allValues.age,
+        height: allValues.height,
+        weight: allValues.weight,
+        activityLevel: allValues.activityLevel,
       };
 
       const result = register(userData);
@@ -59,8 +81,12 @@ export default function RegisterPage() {
       } else {
         message.error(result.message);
       }
-    } catch {
-      message.error('请完善所有必填信息');
+    } catch (errorInfo: any) {
+      if (errorInfo?.errorFields?.length > 0) {
+        message.error('请检查并完善所有必填信息');
+      } else {
+        message.error('注册失败，请重试');
+      }
     } finally {
       setLoading(false);
     }
@@ -89,6 +115,7 @@ export default function RegisterPage() {
           layout="vertical"
           size="large"
           initialValues={{ gender: 'male', activityLevel: 1.2 }}
+          validateTrigger={['onBlur', 'onChange']}
         >
           {currentStep === 0 && (
             <div className="space-y-2">
@@ -98,12 +125,15 @@ export default function RegisterPage() {
                 rules={[
                   { required: true, message: '请输入用户名' },
                   { min: 3, max: 20, message: '用户名长度为3-20个字符' },
+                  { pattern: /^[a-zA-Z0-9_]+$/, message: '用户名只能包含字母、数字和下划线' },
+                  { validator: validateUsernameUnique },
                 ]}
               >
                 <Input
                   prefix={<UserIcon size={18} className="text-gray-400" />}
                   placeholder="请输入用户名"
                   className="rounded-lg"
+                  maxLength={20}
                 />
               </Form.Item>
 
@@ -116,6 +146,7 @@ export default function RegisterPage() {
                   prefix={<UserIcon size={18} className="text-gray-400" />}
                   placeholder="请输入昵称"
                   className="rounded-lg"
+                  maxLength={20}
                 />
               </Form.Item>
 
@@ -125,6 +156,7 @@ export default function RegisterPage() {
                 rules={[
                   { required: true, message: '请输入邮箱' },
                   { type: 'email', message: '请输入有效的邮箱地址' },
+                  { validator: validateEmailUnique },
                 ]}
               >
                 <Input
@@ -238,51 +270,4 @@ export default function RegisterPage() {
                   max={300}
                   className="w-full"
                   placeholder="请输入体重"
-                  addonAfter={<Scale size={16} className="text-gray-400" />}
-                />
-              </Form.Item>
-
-              <Form.Item
-                name="activityLevel"
-                label="活动水平"
-                rules={[{ required: true, message: '请选择活动水平' }]}
-              >
-                <Select placeholder="请选择您的日常活动水平">
-                  {ACTIVITY_LEVELS.map((level) => (
-                    <Option key={level.value} value={level.value}>
-                      {level.label} - {level.description}
-                    </Option>
-                  ))}
-                </Select>
-              </Form.Item>
-
-              <div className="flex gap-3">
-                <Button block onClick={handlePrev} className="h-12 rounded-lg">
-                  上一步
-                </Button>
-                <Button
-                  type="primary"
-                  block
-                  loading={loading}
-                  onClick={handleSubmit}
-                  className="bg-emerald-500 hover:bg-emerald-600 h-12 rounded-lg font-medium"
-                >
-                  完成注册
-                </Button>
-              </div>
-            </div>
-          )}
-        </Form>
-
-        <div className="text-center mt-6">
-          <Text type="secondary">
-            已有账户？{' '}
-            <Link to="/login" className="text-emerald-500 hover:text-emerald-600 font-medium">
-              立即登录
-            </Link>
-          </Text>
-        </div>
-      </Card>
-    </div>
-  );
-}
+                  addonAfter={<Scale size={16} className="text-gray-400

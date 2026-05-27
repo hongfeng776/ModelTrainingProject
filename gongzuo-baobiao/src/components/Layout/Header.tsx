@@ -227,9 +227,15 @@ const Header = () => {
 
           {showUserMenu && (
             <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
-              <button className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+              <button
+                onClick={() => {
+                  navigate('/account/profile');
+                  setShowUserMenu(false);
+                }}
+                className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+              >
                 <User className="w-4 h-4" />
-                个人信息
+                个人中心
               </button>
               <button className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                 <Settings className="w-4 h-4" />
