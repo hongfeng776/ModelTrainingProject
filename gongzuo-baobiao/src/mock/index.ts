@@ -187,6 +187,10 @@ export const mockUsers: User[] = [
     status: 'active',
     initialPassword: 'Zhangsan@123',
     createdAt: '2024-01-01 00:00:00',
+    customPermissions: {
+      added: ['data:export'],
+      removed: [],
+    },
   },
   {
     id: 4,
@@ -215,6 +219,10 @@ export const mockUsers: User[] = [
     status: 'active',
     initialPassword: 'Wangwu@123',
     createdAt: '2024-01-01 00:00:00',
+    customPermissions: {
+      added: ['report:create', 'data:export'],
+      removed: ['visualization:view'],
+    },
   },
 ];
 

@@ -9,6 +9,7 @@ import {
   mockAlerts,
   mockWeeklyStats,
 } from '@/data/mockData';
+import { calculateBMR, calculateTDEE, calculateNutrientGoals, calculateBMI } from '@/utils/calculator';
 import dayjs from 'dayjs';
 
 const USER_STORAGE_KEY = 'diet-system-users';
@@ -153,6 +154,8 @@ interface AppState {
   markAlertRead: (alertId: string) => void;
   updateNutritionGoal: (goal: Partial<NutritionGoal>) => void;
   updateSettings: (settings: Partial<SystemSettings>) => void;
+  syncUserBMR: () => void;
+  getUserBMRInfo: () => { bmr: number; tdee: number; bmi: number; nutrientGoals: { protein: number; fat: number; carbs: number }; referenceCalories: number };
   getTodayRecords: () => DietRecord[];
   getTodayTotal: () => { calories: number; protein: number; fat: number; carbs: number };
   getMealRecords: (mealType: MealType) => DietRecord | undefined;
@@ -259,13 +262,51 @@ export const useAppStore = create<AppState>((set, get) => ({
     const users = get().users;
     const userIndex = users.findIndex((u) => u.id === currentUser.id);
     
+    const bodyFieldsChanged = ['gender', 'age', 'height', 'weight', 'activityLevel'] as const;
+    const hasBodyChange = bodyFieldsChanged.some(
+      (field) => userData[field] !== undefined && userData[field] !== currentUser[field]
+    );
+
     if (userIndex !== -1) {
       const updatedUsers = [...users];
       updatedUsers[userIndex] = updatedUser;
-      set({ user: updatedUser, users: updatedUsers });
+      if (hasBodyChange) {
+        const bmr = calculateBMR(updatedUser);
+        const tdee = calculateTDEE(updatedUser);
+        const nutrientGoals = calculateNutrientGoals(tdee);
+        set({
+          user: updatedUser,
+          users: updatedUsers,
+          nutritionGoal: {
+            ...get().nutritionGoal,
+            targetCalories: tdee,
+            targetProtein: nutrientGoals.protein,
+            targetFat: nutrientGoals.fat,
+            targetCarbs: nutrientGoals.carbs,
+          },
+        });
+      } else {
+        set({ user: updatedUser, users: updatedUsers });
+      }
       saveUsers(updatedUsers);
     } else {
-      set({ user: updatedUser });
+      if (hasBodyChange) {
+        const bmr = calculateBMR(updatedUser);
+        const tdee = calculateTDEE(updatedUser);
+        const nutrientGoals = calculateNutrientGoals(tdee);
+        set({
+          user: updatedUser,
+          nutritionGoal: {
+            ...get().nutritionGoal,
+            targetCalories: tdee,
+            targetProtein: nutrientGoals.protein,
+            targetFat: nutrientGoals.fat,
+            targetCarbs: nutrientGoals.carbs,
+          },
+        });
+      } else {
+        set({ user: updatedUser });
+      }
     }
   },
 
@@ -325,6 +366,35 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
       return { settings: mergedSettings };
     });
+  },
+
+  syncUserBMR: () => {
+    const currentUser = get().user;
+    if (!currentUser) return;
+    const bmr = calculateBMR(currentUser);
+    const tdee = calculateTDEE(currentUser);
+    const nutrientGoals = calculateNutrientGoals(tdee);
+    set({
+      nutritionGoal: {
+        ...get().nutritionGoal,
+        targetCalories: tdee,
+        targetProtein: nutrientGoals.protein,
+        targetFat: nutrientGoals.fat,
+        targetCarbs: nutrientGoals.carbs,
+      },
+    });
+  },
+
+  getUserBMRInfo: () => {
+    const currentUser = get().user;
+    if (!currentUser) {
+      return { bmr: 0, tdee: 0, bmi: 0, nutrientGoals: { protein: 0, fat: 0, carbs: 0 }, referenceCalories: 0 };
+    }
+    const bmr = calculateBMR(currentUser);
+    const tdee = calculateTDEE(currentUser);
+    const bmi = calculateBMI(currentUser.weight, currentUser.height);
+    const nutrientGoals = calculateNutrientGoals(tdee);
+    return { bmr, tdee, bmi, nutrientGoals, referenceCalories: tdee };
   },
 
   getTodayRecords: () => {

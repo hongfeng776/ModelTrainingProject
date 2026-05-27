@@ -19,11 +19,16 @@ import {
   UserX,
   UserCheck,
   Settings,
+  ShieldCheck,
+  Save,
+  ChevronDown,
+  ChevronRight,
+  RotateCcw,
 } from 'lucide-react';
-import { mockUsers, mockDepartments, mockRoles } from '@/mock';
+import { mockUsers, mockDepartments, mockRoles, permissionGroups } from '@/mock';
 import { formatDateTime, getStatusText, getStatusColor } from '@/utils/format';
 import { cn } from '@/lib/utils';
-import type { User } from '@/types';
+import type { User, CustomPermissions } from '@/types';
 import * as XLSX from 'xlsx';
 
 const UserList = () => {
@@ -72,6 +77,14 @@ const UserList = () => {
   const [duplicateError, setDuplicateError] = useState('');
   const [editError, setEditError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showPermModal, setShowPermModal] = useState(false);
+  const [permUser, setPermUser] = useState<User | null>(null);
+  const [permAdded, setPermAdded] = useState<string[]>([]);
+  const [permRemoved, setPermRemoved] = useState<string[]>([]);
+  const [permExpandedGroups, setPermExpandedGroups] = useState<string[]>(
+    permissionGroups.map((g) => g.name)
+  );
+  const [permToast, setPermToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const filteredUsers = users.filter((user) => {
     const matchSearch =
@@ -423,6 +436,103 @@ const UserList = () => {
     setShowResetPasswordModal(true);
   };
 
+  const getUserEffectivePermissions = (user: User): string[] => {
+    const role = mockRoles.find((r) => r.id === user.roleId);
+    if (!role) return [];
+    if (role.permissions.includes('*')) {
+      return permissionGroups.flatMap((g) => g.permissions.map((p) => p.key));
+    }
+    const base = [...role.permissions];
+    const custom = user.customPermissions || { added: [], removed: [] };
+    const effective = base.filter((p) => !custom.removed.includes(p));
+    custom.added.forEach((p) => {
+      if (!effective.includes(p)) effective.push(p);
+    });
+    return effective;
+  };
+
+  const getUserPermLabel = (user: User): string => {
+    const custom = user.customPermissions;
+    if (!custom || (custom.added.length === 0 && custom.removed.length === 0)) return '';
+    const parts: string[] = [];
+    if (custom.added.length > 0) parts.push(`+${custom.added.length}`);
+    if (custom.removed.length > 0) parts.push(`-${custom.removed.length}`);
+    return parts.join(' ');
+  };
+
+  const openPermModal = (user: User) => {
+    setPermUser(user);
+    const custom = user.customPermissions || { added: [], removed: [] };
+    setPermAdded([...custom.added]);
+    setPermRemoved([...custom.removed]);
+    setPermExpandedGroups(permissionGroups.map((g) => g.name));
+    setShowPermModal(true);
+    setShowActionMenu(null);
+  };
+
+  const handlePermToggle = (permKey: string) => {
+    const role = mockRoles.find((r) => r.id === permUser?.roleId);
+    const hasRolePerm = role?.permissions.includes('*') || role?.permissions.includes(permKey);
+
+    if (permRemoved.includes(permKey)) {
+      setPermRemoved(permRemoved.filter((p) => p !== permKey));
+      return;
+    }
+    if (permAdded.includes(permKey)) {
+      setPermAdded(permAdded.filter((p) => p !== permKey));
+      return;
+    }
+
+    if (hasRolePerm) {
+      setPermRemoved([...permRemoved, permKey]);
+    } else {
+      setPermAdded([...permAdded, permKey]);
+    }
+  };
+
+  const resetPermToRole = () => {
+    setPermAdded([]);
+    setPermRemoved([]);
+  };
+
+  const handleSavePermissions = () => {
+    if (!permUser) return;
+    const custom: CustomPermissions = {
+      added: permAdded,
+      removed: permRemoved,
+    };
+    const updatedUsers = users.map((u) =>
+      u.id === permUser.id ? { ...u, customPermissions: custom } : u
+    );
+    setUsers(updatedUsers);
+    setShowPermModal(false);
+    setPermUser(null);
+    setPermToast({ message: '权限配置已保存', type: 'success' });
+    setTimeout(() => setPermToast(null), 3000);
+  };
+
+  const getPermState = (permKey: string, user: User): 'has' | 'added' | 'removed' | 'none' => {
+    const role = mockRoles.find((r) => r.id === user.roleId);
+    const hasRolePerm = role?.permissions.includes('*') || role?.permissions.includes(permKey);
+    const custom = user.customPermissions || { added: [], removed: [] };
+
+    if (custom.removed.includes(permKey)) return 'removed';
+    if (custom.added.includes(permKey)) return 'added';
+    if (hasRolePerm) return 'has';
+    return 'none';
+  };
+
+  const getEditingPermState = (permKey: string): 'has' | 'added' | 'removed' | 'none' => {
+    if (!permUser) return 'none';
+    const role = mockRoles.find((r) => r.id === permUser.roleId);
+    const hasRolePerm = role?.permissions.includes('*') || role?.permissions.includes(permKey);
+
+    if (permRemoved.includes(permKey)) return 'removed';
+    if (permAdded.includes(permKey)) return 'added';
+    if (hasRolePerm) return 'has';
+    return 'none';
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -516,9 +626,16 @@ const UserList = () => {
                   <td className="px-6 py-4 text-gray-600 text-sm">{user.position || '-'}</td>
                   <td className="px-6 py-4 text-gray-600 text-sm">{getDepartmentName(user.departmentId)}</td>
                   <td className="px-6 py-4">
-                    <span className="px-2 py-1 bg-blue-50 text-blue-600 rounded text-xs">
-                      {getRoleName(user.roleId)}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-2 py-1 bg-blue-50 text-blue-600 rounded text-xs">
+                        {getRoleName(user.roleId)}
+                      </span>
+                      {getUserPermLabel(user) && (
+                        <span className="px-1.5 py-0.5 bg-purple-50 text-purple-600 rounded text-xs font-medium" title="自定义权限微调">
+                          {getUserPermLabel(user)}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4">
                     <span
@@ -557,6 +674,13 @@ const UserList = () => {
                               onClick={() => setShowActionMenu(null)}
                             />
                             <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
+                              <button
+                                onClick={() => openPermModal(user)}
+                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                              >
+                                <ShieldCheck className="w-4 h-4" />
+                                权限配置
+                              </button>
                               <button
                                 onClick={() => handleResetPassword(user)}
                                 className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
@@ -1202,6 +1326,239 @@ const UserList = () => {
             >
               我知道了
             </button>
+          </div>
+        </div>
+      )}
+
+      {permToast && (
+        <div
+          className={cn(
+            'fixed top-6 right-6 z-[100] flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg text-white text-sm',
+            permToast.type === 'success' ? 'bg-green-500' : 'bg-red-500'
+          )}
+        >
+          {permToast.type === 'success' ? (
+            <CheckCircle className="w-4 h-4" />
+          ) : (
+            <AlertCircle className="w-4 h-4" />
+          )}
+          {permToast.message}
+        </div>
+      )}
+
+      {showPermModal && permUser && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-lg font-semibold text-gray-800">账号权限微调</h3>
+                <p className="text-sm text-gray-500 mt-1">
+                  为 <span className="font-medium text-gray-700">{permUser.realName}</span>（{permUser.username}）微调权限，在角色基础上增加或移除特定功能权限
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  setShowPermModal(false);
+                  setPermUser(null);
+                }}
+                className="p-1 text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+              <div className="flex items-center gap-2 text-sm">
+                <ShieldCheck className="w-4 h-4 text-blue-500" />
+                <span className="text-blue-700">
+                  当前角色：<strong>{getRoleName(permUser.roleId)}</strong>
+                </span>
+                <span className="text-blue-400">|</span>
+                <span className="text-blue-600">
+                  有效权限：{getUserEffectivePermissions(permUser).length} 项
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="font-medium text-gray-800 text-sm">功能权限</h4>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-4 text-xs text-gray-500">
+                  <span className="flex items-center gap-1">
+                    <span className="w-3 h-3 rounded bg-blue-500 inline-block" /> 角色已有
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="w-3 h-3 rounded bg-green-500 inline-block" /> 额外增加
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="w-3 h-3 rounded bg-red-400 inline-block" /> 已移除
+                  </span>
+                </div>
+                <button
+                  onClick={resetPermToRole}
+                  className="flex items-center gap-1 px-2 py-1 text-xs text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded"
+                  title="重置为角色默认权限"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  重置
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-2">
+              {permissionGroups.map((group) => {
+                const groupPermKeys = group.permissions.map((p) => p.key);
+                const addedCount = groupPermKeys.filter((p) => permAdded.includes(p)).length;
+                const removedCount = groupPermKeys.filter((p) => permRemoved.includes(p)).length;
+                const role = mockRoles.find((r) => r.id === permUser.roleId);
+                const roleHasAll = role?.permissions.includes('*');
+                const roleCount = groupPermKeys.filter(
+                  (p) => roleHasAll || role?.permissions.includes(p)
+                ).length;
+                const effectiveCount = roleCount + addedCount - removedCount;
+
+                return (
+                  <div key={group.name} className="border border-gray-200 rounded-lg overflow-hidden">
+                    <button
+                      onClick={() =>
+                        setPermExpandedGroups((prev) =>
+                          prev.includes(group.name)
+                            ? prev.filter((g) => g !== group.name)
+                            : [...prev, group.name]
+                        )
+                      }
+                      className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-gray-800 text-sm">{group.name}</span>
+                        <span className="text-xs text-gray-400">{effectiveCount}/{group.permissions.length}</span>
+                        {addedCount > 0 && (
+                          <span className="text-xs text-green-600 bg-green-50 px-1.5 py-0.5 rounded">+{addedCount}</span>
+                        )}
+                        {removedCount > 0 && (
+                          <span className="text-xs text-red-500 bg-red-50 px-1.5 py-0.5 rounded">-{removedCount}</span>
+                        )}
+                      </div>
+                      {permExpandedGroups.includes(group.name) ? (
+                        <ChevronDown className="w-4 h-4 text-gray-400" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4 text-gray-400" />
+                      )}
+                    </button>
+                    {permExpandedGroups.includes(group.name) && (
+                      <div className="p-4 grid grid-cols-2 md:grid-cols-3 gap-3">
+                        {group.permissions.map((perm) => {
+                          const state = getEditingPermState(perm.key);
+                          return (
+                            <button
+                              key={perm.key}
+                              onClick={() => handlePermToggle(perm.key)}
+                              className={cn(
+                                'flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors text-left',
+                                state === 'has' && 'border-blue-300 bg-blue-50',
+                                state === 'added' && 'border-green-400 bg-green-50',
+                                state === 'removed' && 'border-red-300 bg-red-50 opacity-60',
+                                state === 'none' && 'border-gray-200 hover:border-gray-300 bg-white'
+                              )}
+                            >
+                              <div
+                                className={cn(
+                                  'w-4 h-4 rounded border flex items-center justify-center flex-shrink-0',
+                                  state === 'has' && 'bg-blue-500 border-blue-500',
+                                  state === 'added' && 'bg-green-500 border-green-500',
+                                  state === 'removed' && 'bg-red-400 border-red-400',
+                                  state === 'none' && 'border-gray-300'
+                                )}
+                              >
+                                {state !== 'none' && (
+                                  <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                                  </svg>
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <span
+                                  className={cn(
+                                    'text-sm block',
+                                    state === 'has' && 'text-blue-700',
+                                    state === 'added' && 'text-green-700',
+                                    state === 'removed' && 'text-red-500 line-through',
+                                    state === 'none' && 'text-gray-500'
+                                  )}
+                                >
+                                  {perm.label}
+                                </span>
+                                {state === 'added' && (
+                                  <span className="text-xs text-green-500">额外增加</span>
+                                )}
+                                {state === 'removed' && (
+                                  <span className="text-xs text-red-400">已移除</span>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {(permAdded.length > 0 || permRemoved.length > 0) && (
+              <div className="mt-4 bg-gray-50 rounded-lg p-3">
+                <p className="text-sm text-gray-600 mb-2 font-medium">权限变更摘要</p>
+                {permAdded.length > 0 && (
+                  <div className="flex items-start gap-2 mb-1">
+                    <span className="text-xs text-green-600 bg-green-50 px-1.5 py-0.5 rounded flex-shrink-0 mt-0.5">增加</span>
+                    <div className="flex flex-wrap gap-1">
+                      {permAdded.map((p) => {
+                        const found = permissionGroups.flatMap((g) => g.permissions).find((perm) => perm.key === p);
+                        return (
+                          <span key={p} className="text-xs text-green-700 bg-green-100 px-1.5 py-0.5 rounded">
+                            {found?.label || p}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                {permRemoved.length > 0 && (
+                  <div className="flex items-start gap-2">
+                    <span className="text-xs text-red-500 bg-red-50 px-1.5 py-0.5 rounded flex-shrink-0 mt-0.5">移除</span>
+                    <div className="flex flex-wrap gap-1">
+                      {permRemoved.map((p) => {
+                        const found = permissionGroups.flatMap((g) => g.permissions).find((perm) => perm.key === p);
+                        return (
+                          <span key={p} className="text-xs text-red-600 bg-red-100 px-1.5 py-0.5 rounded">
+                            {found?.label || p}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowPermModal(false);
+                  setPermUser(null);
+                }}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleSavePermissions}
+                className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center justify-center gap-2"
+              >
+                <Save className="w-4 h-4" />
+                保存权限
+              </button>
+            </div>
           </div>
         </div>
       )}

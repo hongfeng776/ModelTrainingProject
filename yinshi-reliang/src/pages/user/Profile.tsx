@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { User, Mail, Calendar, Ruler, Scale, Activity, Target } from 'lucide-react';
-import { Card, Form, Input, InputNumber, Select, Button, Avatar, message, Radio } from 'antd';
+import { User, Mail, Calendar, Ruler, Scale, Activity, Target, RefreshCw, Zap, Heart } from 'lucide-react';
+import { Card, Form, Input, InputNumber, Select, Button, Avatar, message, Radio, Tag } from 'antd';
 import { useAppStore } from '@/store';
 import { calculateBMI, getBMIStatus, calculateBMR, calculateTDEE, calculateNutrientGoals } from '@/utils/calculator';
 import { ACTIVITY_LEVELS } from '@/types';
@@ -8,9 +8,10 @@ import { ACTIVITY_LEVELS } from '@/types';
 const { Option } = Select;
 
 export default function ProfilePage() {
-  const { user, updateUser } = useAppStore();
+  const { user, updateUser, getUserBMRInfo } = useAppStore();
   const [form] = Form.useForm();
   const [editing, setEditing] = useState(false);
+  const [bmrSynced, setBmrSynced] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -25,11 +26,24 @@ export default function ProfilePage() {
   const bmr = calculateBMR(user);
   const tdee = calculateTDEE(user);
   const nutrientGoals = calculateNutrientGoals(tdee);
+  const bmrInfo = getUserBMRInfo();
 
   const handleSave = (values: any) => {
+    const bodyFields = ['gender', 'age', 'height', 'weight', 'activityLevel'] as const;
+    const hasBodyChange = bodyFields.some(
+      (field) => values[field] !== undefined && values[field] !== user[field]
+    );
+
     updateUser(values);
     setEditing(false);
-    message.success('个人信息已更新');
+
+    if (hasBodyChange) {
+      setBmrSynced(true);
+      setTimeout(() => setBmrSynced(false), 3000);
+      message.success('个人信息已更新，基础代谢与营养目标已自动同步');
+    } else {
+      message.success('个人信息已更新');
+    }
   };
 
   return (
@@ -68,26 +82,42 @@ export default function ProfilePage() {
           </div>
 
           <div className="mt-6 space-y-4">
-            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+            <div className="flex items-center justify-between p-3 bg-orange-50 rounded-lg border border-orange-100">
               <div className="flex items-center gap-2">
-                <Scale size={18} className="text-orange-500" />
-                <span className="text-gray-600">基础代谢</span>
+                <Zap size={18} className="text-orange-500" />
+                <span className="text-gray-600">基础代谢率 (BMR)</span>
               </div>
-              <span className="font-semibold text-gray-800">{bmr} kcal</span>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-orange-600">{bmr} kcal</span>
+                {bmrSynced && (
+                  <Tag icon={<RefreshCw size={12} />} color="success" className="animate-pulse">
+                    已同步
+                  </Tag>
+                )}
+              </div>
             </div>
-            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+            <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg border border-blue-100">
               <div className="flex items-center gap-2">
                 <Activity size={18} className="text-blue-500" />
-                <span className="text-gray-600">每日消耗</span>
+                <span className="text-gray-600">每日总消耗 (TDEE)</span>
               </div>
-              <span className="font-semibold text-gray-800">{tdee} kcal</span>
+              <span className="font-semibold text-blue-600">{tdee} kcal</span>
             </div>
-            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+            <div className="flex items-center justify-between p-3 bg-emerald-50 rounded-lg border border-emerald-100">
               <div className="flex items-center gap-2">
                 <Target size={18} className="text-emerald-500" />
-                <span className="text-gray-600">推荐摄入</span>
+                <span className="text-gray-600">参考摄入热量</span>
               </div>
-              <span className="font-semibold text-gray-800">{tdee} kcal</span>
+              <span className="font-semibold text-emerald-600">{bmrInfo.referenceCalories} kcal</span>
+            </div>
+            <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+              <div className="flex items-center gap-2 mb-1">
+                <Heart size={14} className="text-pink-500" />
+                <span className="text-xs text-gray-500">BMR 基于 Mifflin-St Jeor 公式自动测算</span>
+              </div>
+              <p className="text-xs text-gray-400">
+                修改性别、年龄、身高、体重或活动水平后，基础代谢率与营养目标将自动同步更新
+              </p>
             </div>
           </div>
         </Card>
@@ -179,11 +209,11 @@ export default function ProfilePage() {
         </Card>
       </div>
 
-      <Card title="每日营养素推荐" className="border-0 shadow-md">
+      <Card title="每日营养素推荐（基于BMR自动测算）" className="border-0 shadow-md">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="text-center p-4 bg-orange-50 rounded-xl">
-            <p className="text-gray-500 text-sm">热量</p>
-            <p className="text-2xl font-bold text-orange-600 mt-1">{tdee} kcal</p>
+            <p className="text-gray-500 text-sm">参考热量</p>
+            <p className="text-2xl font-bold text-orange-600 mt-1">{bmrInfo.referenceCalories} kcal</p>
           </div>
           <div className="text-center p-4 bg-blue-50 rounded-xl">
             <p className="text-gray-500 text-sm">蛋白质</p>

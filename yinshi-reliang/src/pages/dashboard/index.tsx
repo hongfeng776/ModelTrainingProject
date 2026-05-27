@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReactECharts from 'echarts-for-react';
-import { Plus, TrendingUp, Flame, Utensils, Beef, Droplets, Wheat, Sun, Moon, Coffee, Apple } from 'lucide-react';
-import { Card, Button, Progress, Modal, Select, InputNumber, message } from 'antd';
+import { Plus, TrendingUp, Flame, Utensils, Beef, Droplets, Wheat, Sun, Moon, Coffee, Apple, Activity, Heart, Zap, Scale } from 'lucide-react';
+import { Card, Button, Progress, Modal, Select, InputNumber, message, Tooltip } from 'antd';
 import { useAppStore } from '@/store';
-import { calculateDailyProgress } from '@/utils/calculator';
+import { calculateDailyProgress, getBMIStatus } from '@/utils/calculator';
 import { Food, MealType, MEAL_TYPES } from '@/types';
 import dayjs from 'dayjs';
 
@@ -33,6 +33,7 @@ export default function Dashboard() {
     getTodayTotal,
     getMealRecords,
     addDietRecord,
+    getUserBMRInfo,
   } = useAppStore();
 
   const [addModalVisible, setAddModalVisible] = useState(false);
@@ -41,6 +42,8 @@ export default function Dashboard() {
   const [quantity, setQuantity] = useState<number>(100);
 
   const todayTotal = getTodayTotal();
+  const bmrInfo = getUserBMRInfo();
+  const bmiStatus = bmrInfo.bmi > 0 ? getBMIStatus(bmrInfo.bmi) : null;
 
   const caloriesProgress = calculateDailyProgress(todayTotal.calories, nutritionGoal.targetCalories);
   const proteinProgress = calculateDailyProgress(todayTotal.protein, nutritionGoal.targetProtein);
@@ -285,6 +288,73 @@ export default function Dashboard() {
           );
         })}
       </div>
+
+      <Card
+        className="border-0 shadow-md"
+        styles={{ body: { padding: 0 } }}
+      >
+        <div className="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-lg p-5 text-white">
+          <div className="flex items-center gap-2 mb-4">
+            <Heart size={20} />
+            <h3 className="text-lg font-semibold">基础代谢参考</h3>
+            <Tooltip title="根据您的性别、年龄、身高、体重自动测算，基于Mifflin-St Jeor公式">
+              <span className="ml-1 text-emerald-200 text-xs cursor-help border border-emerald-300 rounded-full px-2 py-0.5">?</span>
+            </Tooltip>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Zap size={16} className="text-yellow-200" />
+                <span className="text-emerald-100 text-sm">基础代谢率</span>
+              </div>
+              <p className="text-2xl font-bold">{bmrInfo.bmr}</p>
+              <p className="text-emerald-200 text-xs mt-1">kcal/天</p>
+            </div>
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Activity size={16} className="text-blue-200" />
+                <span className="text-emerald-100 text-sm">每日总消耗</span>
+              </div>
+              <p className="text-2xl font-bold">{bmrInfo.tdee}</p>
+              <p className="text-emerald-200 text-xs mt-1">kcal/天</p>
+            </div>
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Flame size={16} className="text-orange-200" />
+                <span className="text-emerald-100 text-sm">参考摄入热量</span>
+              </div>
+              <p className="text-2xl font-bold">{bmrInfo.referenceCalories}</p>
+              <p className="text-emerald-200 text-xs mt-1">kcal/天</p>
+            </div>
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Scale size={16} className="text-purple-200" />
+                <span className="text-emerald-100 text-sm">BMI 指数</span>
+              </div>
+              <p className="text-2xl font-bold">{bmrInfo.bmi}</p>
+              {bmiStatus && (
+                <p className="text-emerald-200 text-xs mt-1">{bmiStatus.status}</p>
+              )}
+            </div>
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-emerald-100 text-sm">今日摄入</span>
+              </div>
+              <p className="text-2xl font-bold">{todayTotal.calories}</p>
+              <p className="text-emerald-200 text-xs mt-1">
+                {bmrInfo.referenceCalories > 0
+                  ? `参考 ${Math.round((todayTotal.calories / bmrInfo.referenceCalories) * 100)}%`
+                  : 'kcal/天'}
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 flex items-center gap-4 text-sm text-emerald-100">
+            <span>数据基于: {user?.gender === 'male' ? '男' : '女'} · {user?.age}岁 · {user?.height}cm · {user?.weight}kg</span>
+            <span className="text-emerald-200">|</span>
+            <span>基础代谢为静息状态下维持生命所需的最低热量</span>
+          </div>
+        </div>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card
