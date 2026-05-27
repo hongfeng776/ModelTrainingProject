@@ -11,6 +11,49 @@ import {
 } from '@/data/mockData';
 import dayjs from 'dayjs';
 
+const USER_STORAGE_KEY = 'diet-system-users';
+const AUTH_KEY = 'diet-system-auth';
+
+const loadUsers = (): User[] => {
+  try {
+    const saved = localStorage.getItem(USER_STORAGE_KEY);
+    if (saved) {
+      return JSON.parse(saved);
+    }
+  } catch (e) {
+    console.error('Failed to load users:', e);
+  }
+  return [mockUser];
+};
+
+const saveUsers = (users: User[]) => {
+  try {
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(users));
+  } catch (e) {
+    console.error('Failed to save users:', e);
+  }
+};
+
+const loadAuth = (): { isAuthenticated: boolean; userId: string | null } => {
+  try {
+    const saved = localStorage.getItem(AUTH_KEY);
+    if (saved) {
+      return JSON.parse(saved);
+    }
+  } catch (e) {
+    console.error('Failed to load auth:', e);
+  }
+  return { isAuthenticated: false, userId: null };
+};
+
+const saveAuth = (auth: { isAuthenticated: boolean; userId: string | null }) => {
+  try {
+    localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+  } catch (e) {
+    console.error('Failed to save auth:', e);
+  }
+};
+
 export interface SystemSettings {
   language: 'zh-CN' | 'zh-TW' | 'en-US';
   theme: 'light' | 'dark' | 'auto';
@@ -85,7 +128,9 @@ const applyTheme = (theme: SystemSettings['theme']) => {
 };
 
 interface AppState {
-  user: User;
+  users: User[];
+  user: User | null;
+  isAuthenticated: boolean;
   foods: Food[];
   dietRecords: DietRecord[];
   nutritionGoal: NutritionGoal;
@@ -94,6 +139,9 @@ interface AppState {
   weeklyStats: DailyStats[];
   currentDate: string;
   settings: SystemSettings;
+  login: (username: string, password: string) => { success: boolean; message: string };
+  register: (userData: Omit<User, 'id' | 'createdAt'>) => { success: boolean; message: string };
+  logout: () => void;
   setCurrentDate: (date: string) => void;
   updateUser: (user: Partial<User>) => void;
   addDietRecord: (record: Omit<DietRecord, 'id' | 'createdAt'>) => void;
@@ -111,8 +159,16 @@ interface AppState {
 const initialSettings = loadSettings();
 applyTheme(initialSettings.theme);
 
+const initialUsers = loadUsers();
+const initialAuth = loadAuth();
+const initialUser = initialAuth.userId
+  ? initialUsers.find((u) => u.id === initialAuth.userId) || null
+  : null;
+
 export const useAppStore = create<AppState>((set, get) => ({
-  user: mockUser,
+  users: initialUsers,
+  user: initialUser,
+  isAuthenticated: initialAuth.isAuthenticated,
   foods: mockFoods,
   dietRecords: mockDietRecords,
   nutritionGoal: mockNutritionGoal,
@@ -122,12 +178,54 @@ export const useAppStore = create<AppState>((set, get) => ({
   currentDate: dayjs().format('YYYY-MM-DD'),
   settings: initialSettings,
 
+  login: (username, password) => {
+    const users = get().users;
+    const foundUser = users.find(
+      (u) => (u.username === username || u.email === username) && u.password === password
+    );
+    if (foundUser) {
+      set({ user: foundUser, isAuthenticated: true });
+      saveAuth({ isAuthenticated: true, userId: foundUser.id });
+      return { success: true, message: '登录成功' };
+    }
+    return { success: false, message: '用户名或密码错误' };
+  },
+
+  register: (userData) => {
+    const users = get().users;
+    if (users.find((u) => u.username === userData.username)) {
+      return { success: false, message: '用户名已存在' };
+    }
+    if (users.find((u) => u.email === userData.email)) {
+      return { success: false, message: '邮箱已被注册' };
+    }
+    const newUser: User = {
+      ...userData,
+      id: Date.now().toString(),
+      createdAt: dayjs().format('YYYY-MM-DD'),
+    };
+    const updatedUsers = [...users, newUser];
+    set({ users: updatedUsers, user: newUser, isAuthenticated: true });
+    saveUsers(updatedUsers);
+    saveAuth({ isAuthenticated: true, userId: newUser.id });
+    return { success: true, message: '注册成功' };
+  },
+
+  logout: () => {
+    set({ user: null, isAuthenticated: false });
+    saveAuth({ isAuthenticated: false, userId: null });
+  },
+
   setCurrentDate: (date) => set({ currentDate: date }),
 
-  updateUser: (userData) =>
-    set((state) => ({
-      user: { ...state.user, ...userData },
-    })),
+  updateUser: (userData) => {
+    const currentUser = get().user;
+    if (!currentUser) return;
+    const updatedUser = { ...currentUser, ...userData };
+    const users = get().users.map((u) => (u.id === currentUser.id ? updatedUser : u));
+    set({ user: updatedUser, users });
+    saveUsers(users);
+  },
 
   addDietRecord: (record) =>
     set((state) => ({
@@ -154,7 +252,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           ...food,
           id: Date.now().toString(),
           isCustom: true,
-          userId: state.user.id,
+          userId: state.user?.id || '',
         },
       ],
     })),

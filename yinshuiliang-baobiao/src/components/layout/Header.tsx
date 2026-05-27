@@ -1,8 +1,9 @@
-import { Bell, Search, User as UserIcon, LogOut, Menu } from 'lucide-react';
+import { Bell, Search, User as UserIcon, LogOut, Menu, AlertTriangle, Crown } from 'lucide-react';
 import { useUserStore, useSettingsStore } from '@/store';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
+import { getGuestRemainingDays, formatGuestExpiryWarning } from '@/utils/guestCleanup';
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -13,11 +14,28 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
   const { addToast } = useSettingsStore();
   const navigate = useNavigate();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [guestRemainingDays, setGuestRemainingDays] = useState<number | null>(null);
+  const [expiryWarning, setExpiryWarning] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user?.type === 'guest') {
+      setGuestRemainingDays(getGuestRemainingDays());
+      setExpiryWarning(formatGuestExpiryWarning());
+    } else {
+      setGuestRemainingDays(null);
+      setExpiryWarning(null);
+    }
+  }, [user]);
 
   const handleLogout = () => {
     logout();
     addToast({ type: 'success', message: '已退出登录' });
     navigate('/auth/login');
+  };
+
+  const handleRegister = () => {
+    navigate('/auth/register');
+    setShowUserMenu(false);
   };
 
   return (
@@ -42,6 +60,22 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
         </div>
 
         <div className="flex items-center gap-2">
+          {expiryWarning && (
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-lg mr-2">
+              <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" />
+              <span className="text-xs text-amber-700">{expiryWarning}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRegister}
+                className="text-xs py-1 px-2 h-auto"
+              >
+                <Crown className="w-3 h-3 mr-1" />
+                注册
+              </Button>
+            </div>
+          )}
+
           <button className="relative p-2 hover:bg-gray-100 rounded-lg transition-colors">
             <Bell className="w-5 h-5 text-gray-600" />
             <span className="absolute top-1 right-1 w-2 h-2 bg-danger-500 rounded-full" />
@@ -52,12 +86,34 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
               onClick={() => setShowUserMenu(!showUserMenu)}
               className="flex items-center gap-2 p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
             >
-              <div className="w-8 h-8 rounded-full gradient-primary flex items-center justify-center">
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                user?.type === 'guest' 
+                  ? 'bg-gray-400' 
+                  : 'gradient-primary'
+              }`}>
                 <UserIcon className="w-4 h-4 text-white" />
               </div>
               <div className="hidden sm:block text-left">
-                <p className="text-sm font-medium text-gray-800">{user?.name || '用户'}</p>
-                <p className="text-xs text-gray-500">{user?.email}</p>
+                <div className="flex items-center gap-1">
+                  <p className="text-sm font-medium text-gray-800">
+                    {user?.name || '用户'}
+                  </p>
+                  {user?.type === 'guest' && (
+                    <span className="px-1.5 py-0.5 text-xs bg-gray-200 text-gray-600 rounded">
+                      游客
+                    </span>
+                  )}
+                  {user?.type === 'registered' && (
+                    <span className="px-1.5 py-0.5 text-xs bg-primary-100 text-primary-600 rounded">
+                      会员
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500">
+                  {user?.email || user?.phone || (user?.type === 'guest' && guestRemainingDays !== null 
+                    ? `数据有效期剩余 ${guestRemainingDays} 天`
+                    : '')}
+                </p>
               </div>
             </button>
 
@@ -67,7 +123,21 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                   className="fixed inset-0 z-40"
                   onClick={() => setShowUserMenu(false)}
                 />
-                <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 py-2 z-50 animate-slide-down">
+                <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-100 py-2 z-50 animate-slide-down">
+                  {user?.type === 'guest' && (
+                    <div className="px-4 py-3 bg-amber-50 border-b border-amber-100">
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
+                        <div>
+                          <p className="text-xs text-amber-700 font-medium">游客模式</p>
+                          <p className="text-xs text-amber-600 mt-0.5">
+                            数据仅保留 {guestRemainingDays || 7} 天，注册账号可永久保存
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  
                   <button
                     onClick={() => {
                       navigate('/profile');
@@ -78,6 +148,17 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                     <UserIcon className="w-4 h-4" />
                     个人中心
                   </button>
+                  
+                  {user?.type === 'guest' && (
+                    <button
+                      onClick={handleRegister}
+                      className="w-full px-4 py-2 text-left text-sm text-primary-600 hover:bg-primary-50 flex items-center gap-2"
+                    >
+                      <Crown className="w-4 h-4" />
+                      注册账号，永久保存数据
+                    </button>
+                  )}
+                  
                   <div className="border-t border-gray-100 my-1" />
                   <button
                     onClick={handleLogout}

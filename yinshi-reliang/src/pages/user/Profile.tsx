@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { User, Mail, Calendar, Ruler, Scale, Activity, Target } from 'lucide-react';
 import { Card, Form, Input, InputNumber, Select, Button, Avatar, message, Radio } from 'antd';
 import { useAppStore } from '@/store';
@@ -11,6 +11,14 @@ export default function ProfilePage() {
   const { user, updateUser } = useAppStore();
   const [form] = Form.useForm();
   const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      form.setFieldsValue(user);
+    }
+  }, [user, form]);
+
+  if (!user) return null;
 
   const bmi = calculateBMI(user.weight, user.height);
   const bmiStatus = getBMIStatus(bmi);
@@ -46,8 +54,9 @@ export default function ProfilePage() {
               icon={<User size={40} />}
               className="bg-emerald-100 mx-auto"
             />
-            <h2 className="text-xl font-bold text-gray-800 mt-4">{user.username}</h2>
-            <p className="text-gray-500">{user.email}</p>
+            <h2 className="text-xl font-bold text-gray-800 mt-4">{user.nickname}</h2>
+            <p className="text-gray-500 text-sm">@{user.username}</p>
+            <p className="text-gray-500 text-xs mt-1">{user.email}</p>
             <div className="mt-4 flex items-center justify-center gap-2">
               <span
                 className="px-3 py-1 rounded-full text-sm font-medium"
@@ -92,8 +101,11 @@ export default function ProfilePage() {
             disabled={!editing}
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Form.Item name="username" label="用户名" rules={[{ required: true }]}>
+              <Form.Item name="nickname" label="昵称" rules={[{ required: true }]}>
                 <Input size="large" prefix={<User size={16} className="text-gray-400" />} />
+              </Form.Item>
+              <Form.Item name="username" label="用户名" rules={[{ required: true }]}>
+                <Input size="large" prefix={<User size={16} className="text-gray-400" />} disabled />
               </Form.Item>
               <Form.Item name="email" label="邮箱" rules={[{ required: true, type: 'email' }]}>
                 <Input size="large" prefix={<Mail size={16} className="text-gray-400" />} />

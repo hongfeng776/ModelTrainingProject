@@ -4,11 +4,45 @@ export interface User {
   realName: string;
   email: string;
   phone: string;
+  employeeId: string;
   avatar?: string;
   departmentId: number;
   roleId: number;
+  position: string;
   status: 'active' | 'inactive';
+  initialPassword: string;
   createdAt: string;
+}
+
+export interface ChangePasswordRequest {
+  oldPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export interface UpdateProfileRequest {
+  realName?: string;
+  email?: string;
+  phone?: string;
+  avatar?: string;
+}
+
+export interface UpdateUserRequest {
+  username?: string;
+  realName?: string;
+  email?: string;
+  phone?: string;
+  employeeId?: string;
+  departmentId?: number;
+  roleId?: number;
+  position?: string;
+  status?: 'active' | 'inactive';
+}
+
+export interface ResetPasswordResponse {
+  success: boolean;
+  newPassword: string;
+  message: string;
 }
 
 export interface Role {

@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Search, User, ChevronDown, Calendar } from 'lucide-react';
-import { Dropdown, Avatar, Badge, DatePicker } from 'antd';
+import { Bell, Search, User, ChevronDown, Calendar, LogOut, Settings } from 'lucide-react';
+import { Dropdown, Avatar, Badge, DatePicker, message } from 'antd';
 import type { MenuProps } from 'antd';
 import { useAppStore } from '@/store';
 import dayjs from 'dayjs';
 
 export default function Header() {
   const navigate = useNavigate();
-  const { user, alerts, currentDate, setCurrentDate } = useAppStore();
+  const { user, alerts, currentDate, setCurrentDate, logout } = useAppStore();
   const [searchVisible, setSearchVisible] = useState(false);
 
   const unreadCount = alerts.filter((a) => !a.isRead).length;
+
+  const handleLogout = () => {
+    logout();
+    message.success('已退出登录');
+    navigate('/login');
+  };
 
   const userMenuItems: MenuProps['items'] = [
     {
@@ -23,6 +29,7 @@ export default function Header() {
     {
       key: 'settings',
       label: '系统设置',
+      icon: <Settings size={16} />,
       onClick: () => navigate('/system/settings'),
     },
     {
@@ -31,7 +38,9 @@ export default function Header() {
     {
       key: 'logout',
       label: '退出登录',
+      icon: <LogOut size={16} />,
       danger: true,
+      onClick: handleLogout,
     },
   ];
 
@@ -92,13 +101,13 @@ export default function Header() {
           <div className="flex items-center gap-3 cursor-pointer hover:bg-gray-50 px-3 py-1.5 rounded-lg transition-colors">
             <Avatar
               size={36}
-              src={user.avatar}
+              src={user?.avatar}
               icon={<User size={20} />}
               className="bg-emerald-100"
             />
             <div className="hidden md:block text-left">
-              <div className="font-medium text-gray-800 text-sm">{user.username}</div>
-              <div className="text-gray-500 text-xs">{user.email}</div>
+              <div className="font-medium text-gray-800 text-sm">{user?.nickname || user?.username}</div>
+              <div className="text-gray-500 text-xs">{user?.email}</div>
             </div>
             <ChevronDown size={16} className="text-gray-400" />
           </div>

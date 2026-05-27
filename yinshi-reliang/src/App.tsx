@@ -1,5 +1,8 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
+import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import Login from "@/pages/auth/Login";
+import Register from "@/pages/auth/Register";
 import Dashboard from "@/pages/dashboard";
 import Profile from "@/pages/user/Profile";
 import FoodDatabase from "@/pages/food/Database";
@@ -16,7 +19,13 @@ export default function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<MainLayout />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/" element={
+          <ProtectedRoute>
+            <MainLayout />
+          </ProtectedRoute>
+        }>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="user/profile" element={<Profile />} />

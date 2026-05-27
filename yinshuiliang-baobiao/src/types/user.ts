@@ -1,8 +1,10 @@
 export type UserRole = 'user' | 'admin' | 'enterprise';
+export type UserType = 'guest' | 'registered';
 
 export interface User {
   id: string;
-  email: string;
+  type: UserType;
+  email?: string;
   phone?: string;
   name: string;
   avatar?: string;
@@ -13,6 +15,7 @@ export interface User {
     activityLevel?: 'sedentary' | 'light' | 'moderate' | 'active' | 'veryActive';
     climate?: 'cold' | 'moderate' | 'warm' | 'hot';
   };
+  guestExpiresAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -49,13 +52,21 @@ export interface AuthState {
 }
 
 export interface LoginCredentials {
-  email: string;
+  email?: string;
+  phone?: string;
   password: string;
 }
 
 export interface RegisterCredentials {
-  email: string;
+  email?: string;
+  phone?: string;
   password: string;
   name: string;
+}
+
+export interface ResetPasswordCredentials {
+  email?: string;
   phone?: string;
+  newPassword: string;
+  verifyCode: string;
 }

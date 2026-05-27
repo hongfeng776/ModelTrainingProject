@@ -51,49 +51,61 @@ graph TD
 ## 2. 技术选型说明
 
 ### 2.1 核心技术栈
-- **前端框架**：React@18 + TypeScript
-- **构建工具**：Vite@5
-- **样式方案**：Tailwind CSS@3
-- **状态管理**：Zustand
-- **路由管理**：React Router@6
-- **图表组件**：ECharts@5
-- **图标库**：Lucide React
-- **日期处理**：dayjs
-- **数据导出**：xlsx, jspdf
+
+* **前端框架**：React\@18 + TypeScript
+
+* **构建工具**：Vite\@5
+
+* **样式方案**：Tailwind CSS\@3
+
+* **状态管理**：Zustand
+
+* **路由管理**：React Router\@6
+
+* **图表组件**：ECharts\@5
+
+* **图标库**：Lucide React
+
+* **日期处理**：dayjs
+
+* **数据导出**：xlsx, jspdf
 
 ### 2.2 项目初始化
-- 使用 `vite-init` 脚手架初始化项目
-- 模板选择：`react-express-ts`（React + Express 全栈模板）
-- 包管理器：npm（Windows环境）
+
+* 使用 `vite-init` 脚手架初始化项目
+
+* 模板选择：`react-express-ts`（React + Express 全栈模板）
+
+* 包管理器：npm（Windows环境）
 
 ## 3. 路由定义
 
-| 路由路径 | 页面名称 | 权限要求 |
-|----------|----------|----------|
-| /login | 登录页 | 公开 |
-| /dashboard | 首页仪表盘 | 登录用户 |
-| /account/users | 用户列表 | 管理员 |
-| /account/roles | 角色配置 | 管理员 |
-| /department/list | 部门管理 | 管理员/主管 |
-| /department/staff | 员工管理 | 管理员/主管 |
-| /task/list | 任务列表 | 所有用户 |
-| /task/create | 创建任务 | 管理员/主管 |
-| /timesheet/daily | 每日工时填报 | 所有用户 |
-| /timesheet/audit | 工时审核 | 管理员/主管 |
-| /statistics/workhour | 工时统计 | 所有用户 |
-| /statistics/task | 任务统计 | 所有用户 |
-| /report/templates | 报表模板 | 管理员/主管 |
-| /report/generate | 生成报表 | 管理员/主管 |
-| /visualization/charts | 图表展示 | 所有用户 |
-| /visualization/dashboard | 综合看板 | 管理员/主管 |
-| /warning/rules | 预警规则 | 管理员 |
-| /warning/list | 预警中心 | 管理员/主管 |
-| /export/download | 报表导出 | 所有用户 |
-| /export/share | 分享管理 | 所有用户 |
-| /archive/manage | 归档管理 | 管理员 |
-| /archive/backup | 备份管理 | 管理员 |
-| /audit/operation | 操作日志 | 管理员 |
-| /audit/login | 登录日志 | 管理员 |
+| 路由路径                     | 页面名称   | 权限要求   |
+| ------------------------ | ------ | ------ |
+| /login                   | 登录页    | 公开     |
+| /dashboard               | 首页仪表盘  | 登录用户   |
+| /account/users           | 用户列表   | 管理员    |
+| /account/roles           | 角色配置   | 管理员    |
+| /department/list         | 部门管理   | 管理员/主管 |
+| /department/staff        | 员工管理   | 管理员/主管 |
+| /task/list               | 任务列表   | 所有用户   |
+| /task/create             | 创建任务   | 管理员/主管 |
+| /timesheet/daily         | 每日工时填报 | 所有用户   |
+| /timesheet/audit         | 工时审核   | 管理员/主管 |
+| /statistics/workhour     | 工时统计   | 所有用户   |
+| /statistics/task         | 任务统计   | 所有用户   |
+| /report/templates        | 报表模板   | 管理员/主管 |
+| /report/generate         | 生成报表   | 管理员/主管 |
+| /visualization/charts    | 图表展示   | 所有用户   |
+| /visualization/dashboard | 综合看板   | 管理员/主管 |
+| /warning/rules           | 预警规则   | 管理员    |
+| /warning/list            | 预警中心   | 管理员/主管 |
+| /export/download         | 报表导出   | 所有用户   |
+| /export/share            | 分享管理   | 所有用户   |
+| /archive/manage          | 归档管理   | 管理员    |
+| /archive/backup          | 备份管理   | 管理员    |
+| /audit/operation         | 操作日志   | 管理员    |
+| /audit/login             | 登录日志   | 管理员    |
 
 ## 4. 目录结构
 
@@ -332,16 +344,20 @@ const useUserStore = create<UserState>((set, get) => ({
 
 ### 7.1 断点设置
 
-| 断点 | 宽度范围 | 布局模式 |
-|------|----------|----------|
-| sm | < 640px | 移动端单列布局 |
-| md | 640px - 1024px | 平板双列布局 |
-| lg | 1024px - 1440px | 桌面标准布局 |
-| xl | > 1440px | 大屏布局 |
+| 断点 | 宽度范围            | 布局模式    |
+| -- | --------------- | ------- |
+| sm | < 640px         | 移动端单列布局 |
+| md | 640px - 1024px  | 平板双列布局  |
+| lg | 1024px - 1440px | 桌面标准布局  |
+| xl | > 1440px        | 大屏布局    |
 
 ### 7.2 移动端适配策略
 
-- 导航：侧边栏转为底部Tab栏
-- 表格：转为卡片列表展示
-- 表单：单列垂直布局
-- 图表：自适应宽度，支持手势缩放
+* 导航：侧边栏转为底部Tab栏
+
+* 表格：转为卡片列表展示
+
+* 表单：单列垂直布局
+
+* 图表：自适应宽度，支持手势缩放
+

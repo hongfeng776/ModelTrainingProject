@@ -1,21 +1,25 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Droplets, Eye, EyeOff, Mail, Lock, User, ArrowRight } from 'lucide-react';
+import { Droplets, Eye, EyeOff, Mail, Lock, User, ArrowRight, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useUserStore, useSettingsStore } from '@/store';
 
+type RegisterMethod = 'email' | 'phone';
+
 export const RegisterPage = () => {
+  const [registerMethod, setRegisterMethod] = useState<RegisterMethod>('email');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
+    phone: '',
     password: '',
     confirmPassword: '',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   
-  const { register } = useUserStore();
+  const { registerWithEmail, registerWithPhone } = useUserStore();
   const { addToast } = useSettingsStore();
   const navigate = useNavigate();
 
@@ -27,10 +31,32 @@ export const RegisterPage = () => {
       return;
     }
     
+    if (formData.password.length < 6) {
+      addToast({ type: 'error', message: '密码长度不能少于6位' });
+      return;
+    }
+    
     setIsLoading(true);
     
     try {
-      const success = await register(formData.name, formData.email, formData.password);
+      let success = false;
+      
+      if (registerMethod === 'email') {
+        if (!formData.email) {
+          addToast({ type: 'error', message: '请输入邮箱地址' });
+          setIsLoading(false);
+          return;
+        }
+        success = await registerWithEmail(formData.name, formData.email, formData.password);
+      } else {
+        if (!formData.phone) {
+          addToast({ type: 'error', message: '请输入手机号码' });
+          setIsLoading(false);
+          return;
+        }
+        success = await registerWithPhone(formData.name, formData.phone, formData.password);
+      }
+      
       if (success) {
         addToast({ type: 'success', message: '注册成功！欢迎加入' });
         navigate('/');
@@ -60,6 +86,31 @@ export const RegisterPage = () => {
           <p className="text-gray-500">开始您的健康饮水之旅</p>
         </div>
 
+        <div className="flex mb-6 bg-gray-100 rounded-xl p-1">
+          <button
+            onClick={() => setRegisterMethod('email')}
+            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all ${
+              registerMethod === 'email'
+                ? 'bg-white text-primary-600 shadow-sm'
+                : 'text-gray-600 hover:text-gray-800'
+            }`}
+          >
+            <Mail className="w-4 h-4 inline mr-2" />
+            邮箱注册
+          </button>
+          <button
+            onClick={() => setRegisterMethod('phone')}
+            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all ${
+              registerMethod === 'phone'
+                ? 'bg-white text-primary-600 shadow-sm'
+                : 'text-gray-600 hover:text-gray-800'
+            }`}
+          >
+            <Phone className="w-4 h-4 inline mr-2" />
+            手机号注册
+          </button>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">姓名</label>
@@ -76,20 +127,38 @@ export const RegisterPage = () => {
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">邮箱地址</label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all bg-gray-50 focus:bg-white"
-                placeholder="请输入邮箱"
-                required
-              />
+          {registerMethod === 'email' ? (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">邮箱地址</label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <input
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all bg-gray-50 focus:bg-white"
+                  placeholder="请输入邮箱"
+                  required
+                />
+              </div>
             </div>
-          </div>
+          ) : (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">手机号码</label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <input
+                  type="tel"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all bg-gray-50 focus:bg-white"
+                  placeholder="请输入手机号"
+                  pattern="[0-9]{11}"
+                  required
+                />
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">密码</label>

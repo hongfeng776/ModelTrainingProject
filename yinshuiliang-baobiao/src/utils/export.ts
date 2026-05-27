@@ -4,7 +4,21 @@ import { IntakeRecord, DailyStats, ExportOptions } from '@/types';
 import { formatDateTime, formatDate } from './date';
 import { WATER_TYPES } from '@/constants/config';
 
+const generateDefaultFileName = (prefix: string = '饮水记录'): string => {
+  const today = formatDate(new Date());
+  return `${prefix}_${today}`;
+};
+
+const getSafeFileName = (options: ExportOptions, defaultPrefix: string): string => {
+  if (options.fileName && options.fileName.trim() !== '') {
+    return options.fileName.replace(/[\\/:*?"<>|]/g, '_');
+  }
+  return generateDefaultFileName(defaultPrefix);
+};
+
 export const exportToExcel = (records: IntakeRecord[], options: ExportOptions): void => {
+  const fileName = getSafeFileName(options, '饮水记录');
+  
   const data = records.map(record => ({
     '日期': formatDate(record.intakeTime),
     '时间': formatDateTime(record.intakeTime, 'HH:mm:ss'),
@@ -52,10 +66,11 @@ export const exportToExcel = (records: IntakeRecord[], options: ExportOptions): 
     XLSX.utils.book_append_sheet(wb, wsAnalysis, '每日统计');
   }
   
-  XLSX.writeFile(wb, `${options.fileName}.xlsx`);
+  XLSX.writeFile(wb, `${fileName}.xlsx`);
 };
 
 export const exportToCSV = (records: IntakeRecord[], options: ExportOptions): void => {
+  const fileName = getSafeFileName(options, '饮水记录');
   const headers = ['日期', '时间', '饮水量(ml)', '饮品类型', '来源', '备注', '是否异常'];
   const rows = records.map(record => [
     formatDate(record.intakeTime),
@@ -72,7 +87,7 @@ export const exportToCSV = (records: IntakeRecord[], options: ExportOptions): vo
   const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
   link.setAttribute('href', url);
-  link.setAttribute('download', `${options.fileName}.csv`);
+  link.setAttribute('download', `${fileName}.csv`);
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();
@@ -84,6 +99,7 @@ export const exportToPDF = async (
   options: ExportOptions,
   summaryData?: { totalAmount: number; avgDaily: number; completionRate: number }
 ): Promise<void> => {
+  const fileName = getSafeFileName(options, '饮水统计报告');
   const doc = new jsPDF();
   let yPosition = 20;
   
@@ -163,10 +179,11 @@ export const exportToPDF = async (
   doc.text(`生成时间: ${formatDateTime(new Date())}`, 14, 290);
   doc.text('饮水健康统计系统', 170, 290, { align: 'right' });
   
-  doc.save(`${options.fileName}.pdf`);
+  doc.save(`${fileName}.pdf`);
 };
 
 export const exportToJSON = (records: IntakeRecord[], options: ExportOptions): void => {
+  const fileName = getSafeFileName(options, '饮水记录');
   const exportData = {
     metadata: {
       exportedAt: new Date().toISOString(),
@@ -188,7 +205,7 @@ export const exportToJSON = (records: IntakeRecord[], options: ExportOptions): v
   const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
   link.setAttribute('href', url);
-  link.setAttribute('download', `${options.fileName}.json`);
+  link.setAttribute('download', `${fileName}.json`);
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();

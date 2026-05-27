@@ -1,7 +1,9 @@
 export interface User {
   id: string;
   username: string;
+  nickname: string;
   email: string;
+  password: string;
   avatar?: string;
   gender: 'male' | 'female';
   age: number;

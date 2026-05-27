@@ -1,9 +1,11 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
 import { ToastContainer } from '@/components/ui/Toast';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
+import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { IntakePage } from '@/pages/IntakePage';
 import { RecordsPage } from '@/pages/RecordsPage';
@@ -13,13 +15,28 @@ import { HealthPage } from '@/pages/HealthPage';
 import { ExportPage } from '@/pages/ExportPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { checkAndCleanExpiredGuestData } from '@/utils/guestCleanup';
+import { useSettingsStore } from '@/store';
 
 function App() {
+  const { addToast } = useSettingsStore();
+
+  useEffect(() => {
+    const isExpired = checkAndCleanExpiredGuestData();
+    if (isExpired) {
+      addToast({ 
+        type: 'warning', 
+        message: '游客数据已过期，已自动清除。请注册账号以永久保存数据' 
+      });
+    }
+  }, [addToast]);
+
   return (
     <Router>
       <Routes>
         <Route path="/auth/login" element={<LoginPage />} />
         <Route path="/auth/register" element={<RegisterPage />} />
+        <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
         
         <Route
           path="/"

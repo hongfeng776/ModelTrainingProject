@@ -3,8 +3,10 @@ import dayjs from 'dayjs';
 
 export const mockUser: User = {
   id: '1',
-  username: '健康达人',
+  username: 'healthy_user',
+  nickname: '健康达人',
   email: 'health@example.com',
+  password: '123456',
   avatar: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=healthy%20user%20avatar%20portrait&image_size=square',
   gender: 'male',
   age: 28,
