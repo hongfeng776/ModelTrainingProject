@@ -40,10 +40,20 @@ export const ToastContainer = () => {
             )}
           >
             <Icon className={cn('w-5 h-5 flex-shrink-0', iconColorMap[toast.type])} />
-            <p className="flex-1 text-sm">{toast.message}</p>
+            <div className="flex-1 flex items-center gap-3">
+              <p className="text-sm">{toast.message}</p>
+              {toast.action && (
+                <button
+                  onClick={toast.action.onClick}
+                  className="px-2 py-1 text-xs font-medium bg-white/80 hover:bg-white rounded border border-black/10 transition-colors whitespace-nowrap"
+                >
+                  {toast.action.label}
+                </button>
+              )}
+            </div>
             <button
               onClick={() => removeToast(toast.id)}
-              className="p-1 hover:bg-black/5 rounded transition-colors"
+              className="p-1 hover:bg-black/5 rounded transition-colors flex-shrink-0"
             >
               <X className="w-4 h-4" />
             </button>

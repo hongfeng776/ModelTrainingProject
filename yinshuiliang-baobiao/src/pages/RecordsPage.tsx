@@ -1,21 +1,27 @@
-import { useState, useMemo } from 'react';
-import { Search, Filter, Edit2, Trash2, Calendar, Droplets, Download } from 'lucide-react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { Search, Filter, Edit2, Trash2, Calendar, Droplets, Download, Undo2, X } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Input';
-import { useIntakeStore } from '@/store';
+import { useIntakeStore, useSettingsStore } from '@/store';
 import { WATER_TYPES } from '@/constants/config';
 import { formatDateTime } from '@/utils/date';
 import { Modal } from '@/components/ui/Modal';
+import { IntakeRecord } from '@/types';
 
 export const RecordsPage = () => {
   const { records, updateRecord, deleteRecord, batchDeleteRecords } = useIntakeStore();
+  const { addToast } = useSettingsStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [dateRange, setDateRange] = useState({ start: '', end: '' });
   const [selectedRecords, setSelectedRecords] = useState<string[]>([]);
   const [editingRecord, setEditingRecord] = useState<any>(null);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ type: 'single' | 'batch'; id?: string; count?: number } | null>(null);
+  const [recentlyDeleted, setRecentlyDeleted] = useState<IntakeRecord[]>([]);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const filteredRecords = useMemo(() => {
     return records
@@ -30,6 +36,14 @@ export const RecordsPage = () => {
       })
       .sort((a, b) => new Date(b.intakeTime).getTime() - new Date(a.intakeTime).getTime());
   }, [records, searchTerm, filterType, dateRange]);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) {
+        clearTimeout(undoTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -49,15 +63,82 @@ export const RecordsPage = () => {
 
   const handleBatchDelete = () => {
     if (selectedRecords.length === 0) return;
-    if (confirm(`确定要删除选中的 ${selectedRecords.length} 条记录吗？`)) {
-      batchDeleteRecords(selectedRecords);
-      setSelectedRecords([]);
-    }
+    setDeleteTarget({ type: 'batch', count: selectedRecords.length });
+    setShowDeleteModal(true);
   };
 
   const handleDelete = (id: string) => {
-    if (confirm('确定要删除这条记录吗？')) {
-      deleteRecord(id);
+    setDeleteTarget({ type: 'single', id });
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+
+    if (deleteTarget.type === 'single' && deleteTarget.id) {
+      const record = records.find(r => r.id === deleteTarget.id);
+      if (record) {
+        setRecentlyDeleted(prev => [record]);
+        deleteRecord(deleteTarget.id!);
+        showUndoToast(1);
+      }
+    } else if (deleteTarget.type === 'batch' && selectedRecords.length > 0) {
+      const deletedRecords = records.filter(r => selectedRecords.includes(r.id));
+      setRecentlyDeleted(deletedRecords);
+      batchDeleteRecords(selectedRecords);
+      showUndoToast(selectedRecords.length);
+      setSelectedRecords([]);
+    }
+
+    setShowDeleteModal(false);
+    setDeleteTarget(null);
+  };
+
+  const cancelDelete = () => {
+    setShowDeleteModal(false);
+    setDeleteTarget(null);
+  };
+
+  const showUndoToast = (count: number) => {
+    if (undoTimerRef.current) {
+      clearTimeout(undoTimerRef.current);
+    }
+
+    addToast({
+      type: 'success',
+      message: `已删除 ${count} 条记录`,
+      action: {
+        label: '撤销',
+        onClick: handleUndo,
+      },
+      duration: 8000,
+    });
+
+    undoTimerRef.current = setTimeout(() => {
+      setRecentlyDeleted([]);
+    }, 8000);
+  };
+
+  const handleUndo = () => {
+    if (recentlyDeleted.length === 0) return;
+
+    const { addRecord } = useIntakeStore.getState();
+    recentlyDeleted.forEach(record => {
+      const { id, createdAt, updatedAt, ...rest } = record;
+      addRecord({
+        ...rest,
+        intakeTime: new Date(record.intakeTime),
+      });
+    });
+
+    addToast({
+      type: 'success',
+      message: `已恢复 ${recentlyDeleted.length} 条记录`,
+    });
+
+    setRecentlyDeleted([]);
+    if (undoTimerRef.current) {
+      clearTimeout(undoTimerRef.current);
     }
   };
 
@@ -274,6 +355,39 @@ export const RecordsPage = () => {
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        isOpen={showDeleteModal}
+        onClose={cancelDelete}
+        title="确认删除"
+      >
+        <div className="space-y-4">
+          <div className="p-4 bg-danger-50 rounded-lg border border-danger-200">
+            <div className="flex items-start gap-3">
+              <Trash2 className="w-6 h-6 text-danger-500 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="font-medium text-danger-800">
+                  {deleteTarget?.type === 'single'
+                    ? '确定要删除这条饮水记录吗？'
+                    : `确定要删除选中的 ${deleteTarget?.count || 0} 条记录吗？`}
+                </p>
+                <p className="text-sm text-danger-600 mt-1">
+                  删除后可以在 8 秒内点击"撤销"恢复记录
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="flex gap-2 pt-2">
+            <Button variant="outline" className="flex-1" onClick={cancelDelete}>
+              取消
+            </Button>
+            <Button variant="danger" className="flex-1 gap-2" onClick={confirmDelete}>
+              <Trash2 className="w-4 h-4" />
+              确认删除
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );
