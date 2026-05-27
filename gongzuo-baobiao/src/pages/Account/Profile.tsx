@@ -394,10 +394,14 @@ const Profile = () => {
                   <div className="flex justify-end">
                     <button
                       onClick={handleSaveProfile}
-                      className="flex items-center gap-2 px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                      disabled={saving}
+                      className={cn(
+                        'flex items-center gap-2 px-6 py-2 text-white rounded-lg transition-colors',
+                        saving ? 'bg-blue-300 cursor-not-allowed' : 'bg-blue-500 hover:bg-blue-600'
+                      )}
                     >
                       <Save className="w-4 h-4" />
-                      保存修改
+                      {saving ? '保存中...' : '保存修改'}
                     </button>
                   </div>
                 </div>
