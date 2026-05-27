@@ -7,6 +7,7 @@ interface UserState {
   permissions: string[];
   login: (token: string, user: User, permissions: string[]) => void;
   logout: () => void;
+  updateUser: (partial: Partial<User>) => void;
   hasPermission: (permission: string) => boolean;
 }
 
@@ -21,6 +22,12 @@ const useUserStore = create<UserState>((set, get) => ({
   logout: () => {
     localStorage.removeItem('token');
     set({ token: null, user: null, permissions: [] });
+  },
+  updateUser: (partial) => {
+    const currentUser = get().user;
+    if (currentUser) {
+      set({ user: { ...currentUser, ...partial } });
+    }
   },
   hasPermission: (permission) => {
     const { permissions } = get();

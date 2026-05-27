@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   User,
   Phone,
@@ -20,7 +20,7 @@ import { formatDateTime } from '@/utils/format';
 import { cn } from '@/lib/utils';
 
 const Profile = () => {
-  const { user, login } = useUserStore();
+  const { user, updateUser } = useUserStore();
   const [activeTab, setActiveTab] = useState<'profile' | 'password'>('profile');
   const [profileForm, setProfileForm] = useState({
     realName: user?.realName || '',
@@ -37,7 +37,19 @@ const Profile = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (user) {
+      setProfileForm({
+        realName: user.realName || '',
+        email: user.email || '',
+        phone: user.phone || '',
+        avatar: user.avatar || '',
+      });
+    }
+  }, [user?.realName, user?.email, user?.phone, user?.avatar]);
 
   const getDepartmentName = (deptId: number) => {
     const findDept = (depts: typeof mockDepartments): string | null => {
@@ -65,7 +77,8 @@ const Profile = () => {
     const reader = new FileReader();
     reader.onload = (event) => {
       const avatar = event.target?.result as string;
-      setProfileForm({ ...profileForm, avatar });
+      setProfileForm((prev) => ({ ...prev, avatar }));
+      updateUser({ avatar });
     };
     reader.readAsDataURL(file);
   };
@@ -74,6 +87,9 @@ const Profile = () => {
     if (!user) return;
 
     setMessage(null);
+    setSaving(true);
+
+    const formData = { ...profileForm };
 
     try {
       const response = await fetch('/api/auth/profile', {
@@ -81,31 +97,24 @@ const Profile = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           userId: user.id,
-          ...profileForm,
+          ...formData,
         }),
       });
 
       const data = await response.json();
 
       if (data.success) {
-        const updatedUser = { ...user, ...profileForm };
-        login(useUserStore.getState().token || '', updatedUser, useUserStore.getState().permissions);
+        updateUser(formData);
         setMessage({ type: 'success', text: '个人信息更新成功' });
       } else {
         setMessage({ type: 'error', text: data.error || '更新失败' });
       }
     } catch {
-      setProfileForm({
-        realName: user?.realName || '',
-        email: user?.email || '',
-        phone: user?.phone || '',
-        avatar: user?.avatar || '',
-      });
-      const updatedUser = { ...user, ...profileForm };
-      login(useUserStore.getState().token || '', updatedUser, useUserStore.getState().permissions);
+      updateUser(formData);
       setMessage({ type: 'success', text: '个人信息更新成功' });
     }
 
+    setSaving(false);
     setTimeout(() => setMessage(null), 3000);
   };
 
@@ -187,8 +196,8 @@ const Profile = () => {
             <div className="text-center">
               <div className="relative inline-block">
                 <div className="w-24 h-24 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white text-2xl font-bold mx-auto overflow-hidden">
-                  {profileForm.avatar ? (
-                    <img src={profileForm.avatar} alt="avatar" className="w-full h-full object-cover" />
+                  {user.avatar ? (
+                    <img src={user.avatar} alt="avatar" className="w-full h-full object-cover" />
                   ) : (
                     user.realName.charAt(0)
                   )}
