@@ -14,6 +14,8 @@ import dayjs from 'dayjs';
 const USER_STORAGE_KEY = 'diet-system-users';
 const AUTH_KEY = 'diet-system-auth';
 
+const normalizeStr = (str: string): string => str.trim().toLowerCase();
+
 const loadUsers = (): User[] => {
   try {
     const saved = localStorage.getItem(USER_STORAGE_KEY);
@@ -23,7 +25,7 @@ const loadUsers = (): User[] => {
   } catch (e) {
     console.error('Failed to load users:', e);
   }
-  return [mockUser];
+  return [];
 };
 
 const saveUsers = (users: User[]) => {
@@ -180,27 +182,59 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   login: (username, password) => {
     const users = get().users;
+    const normalizedInput = normalizeStr(username);
+
     const foundUser = users.find(
-      (u) => (u.username === username || u.email === username) && u.password === password
+      (u) =>
+        (normalizeStr(u.username) === normalizedInput ||
+        normalizeStr(u.email) === normalizedInput) &&
+        u.password === password
     );
+
     if (foundUser) {
       set({ user: foundUser, isAuthenticated: true });
       saveAuth({ isAuthenticated: true, userId: foundUser.id });
       return { success: true, message: '登录成功' };
     }
+
+    const mockMatch =
+      (normalizeStr(mockUser.username) === normalizedInput ||
+        normalizeStr(mockUser.email) === normalizedInput) &&
+      mockUser.password === password;
+
+    if (mockMatch) {
+      set({ user: mockUser, isAuthenticated: true });
+      saveAuth({ isAuthenticated: true, userId: mockUser.id });
+      return { success: true, message: '登录成功' };
+    }
+
     return { success: false, message: '用户名或密码错误' };
   },
 
   register: (userData) => {
     const users = get().users;
-    if (users.find((u) => u.username === userData.username)) {
+    const normalizedUsername = normalizeStr(userData.username);
+    const normalizedEmail = normalizeStr(userData.email);
+
+    const usernameExists = users.some(
+      (u) => normalizeStr(u.username) === normalizedUsername
+    );
+    if (usernameExists) {
       return { success: false, message: '用户名已存在' };
     }
-    if (users.find((u) => u.email === userData.email)) {
+
+    const emailExists = users.some(
+      (u) => normalizeStr(u.email) === normalizedEmail
+    );
+    if (emailExists) {
       return { success: false, message: '邮箱已被注册' };
     }
+
     const newUser: User = {
       ...userData,
+      username: userData.username.trim(),
+      email: userData.email.trim(),
+      nickname: userData.nickname.trim(),
       id: Date.now().toString(),
       createdAt: dayjs().format('YYYY-MM-DD'),
     };
@@ -222,9 +256,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     const currentUser = get().user;
     if (!currentUser) return;
     const updatedUser = { ...currentUser, ...userData };
-    const users = get().users.map((u) => (u.id === currentUser.id ? updatedUser : u));
-    set({ user: updatedUser, users });
-    saveUsers(users);
+    const users = get().users;
+    const userIndex = users.findIndex((u) => u.id === currentUser.id);
+    
+    if (userIndex !== -1) {
+      const updatedUsers = [...users];
+      updatedUsers[userIndex] = updatedUser;
+      set({ user: updatedUser, users: updatedUsers });
+      saveUsers(updatedUsers);
+    } else {
+      set({ user: updatedUser });
+    }
   },
 
   addDietRecord: (record) =>

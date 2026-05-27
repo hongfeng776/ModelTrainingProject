@@ -14,7 +14,7 @@ import {
   Badge,
   Calendar,
 } from 'lucide-react';
-import { useUserStore } from '@/store/useUserStore';
+import useUserStore from '@/store/useUserStore';
 import { mockDepartments, mockRoles } from '@/mock';
 import { formatDateTime } from '@/utils/format';
 import { cn } from '@/lib/utils';

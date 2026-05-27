@@ -15,6 +15,10 @@ import {
   CheckCircle,
   AlertCircle,
   Copy,
+  Key,
+  UserX,
+  UserCheck,
+  Settings,
 } from 'lucide-react';
 import { mockUsers, mockDepartments, mockRoles } from '@/mock';
 import { formatDateTime, getStatusText, getStatusColor } from '@/utils/format';
@@ -29,6 +33,9 @@ const UserList = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showResetPasswordModal, setShowResetPasswordModal] = useState(false);
+  const [showActionMenu, setShowActionMenu] = useState<number | null>(null);
   const [importData, setImportData] = useState<Array<Record<string, unknown>>>([]);
   const [importPreview, setImportPreview] = useState<{
     successCount: number;
@@ -45,9 +52,25 @@ const UserList = () => {
     roleId: 3,
     position: '',
   });
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [editForm, setEditForm] = useState({
+    username: '',
+    realName: '',
+    email: '',
+    phone: '',
+    employeeId: '',
+    departmentId: 2,
+    roleId: 3,
+    position: '',
+    status: 'active' as 'active' | 'inactive',
+  });
+  const [resetPasswordUser, setResetPasswordUser] = useState<User | null>(null);
+  const [resetNewPassword, setResetNewPassword] = useState('');
   const [createdUser, setCreatedUser] = useState<User | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [showResetPassword, setShowResetPassword] = useState(false);
   const [duplicateError, setDuplicateError] = useState('');
+  const [editError, setEditError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const filteredUsers = users.filter((user) => {
@@ -91,9 +114,9 @@ const UserList = () => {
     return depts;
   };
 
-  const checkDuplicate = (username: string, employeeId: string) => {
+  const checkDuplicate = (username: string, employeeId: string, excludeId?: number) => {
     const existing = users.find(
-      (u) => u.username === username || u.employeeId === employeeId
+      (u) => (u.username === username || u.employeeId === employeeId) && (!excludeId || u.id !== excludeId)
     );
     if (existing) {
       if (existing.username === username) {
@@ -300,6 +323,106 @@ const UserList = () => {
     navigator.clipboard.writeText(text);
   };
 
+  const handleEditUser = (user: User) => {
+    setEditingUser(user);
+    setEditForm({
+      username: user.username,
+      realName: user.realName,
+      email: user.email,
+      phone: user.phone,
+      employeeId: user.employeeId,
+      departmentId: user.departmentId,
+      roleId: user.roleId,
+      position: user.position,
+      status: user.status,
+    });
+    setEditError('');
+    setShowEditModal(true);
+    setShowActionMenu(null);
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingUser) return;
+
+    const error = checkDuplicate(editForm.username, editForm.employeeId, editingUser.id);
+    if (error) {
+      setEditError(error);
+      return;
+    }
+
+    const updatedUsers = users.map((u) =>
+      u.id === editingUser.id ? { ...u, ...editForm } : u
+    );
+    setUsers(updatedUsers);
+    setShowEditModal(false);
+    setEditingUser(null);
+  };
+
+  const handleToggleStatus = async (user: User, newStatus: 'active' | 'inactive') => {
+    const confirmed = window.confirm(
+      newStatus === 'inactive'
+        ? `确定要冻结账号 "${user.username}" 吗？冻结后该用户将无法登录。`
+        : `确定要启用账号 "${user.username}" 吗？`
+    );
+    if (!confirmed) return;
+
+    try {
+      const response = await fetch(`/api/auth/users/${user.id}/toggle-status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        const updatedUsers = users.map((u) =>
+          u.id === user.id ? { ...u, status: newStatus } : u
+        );
+        setUsers(updatedUsers);
+      }
+    } catch {
+      const updatedUsers = users.map((u) =>
+        u.id === user.id ? { ...u, status: newStatus } : u
+      );
+      setUsers(updatedUsers);
+    }
+
+    setShowActionMenu(null);
+  };
+
+  const handleResetPassword = async (user: User) => {
+    setResetPasswordUser(user);
+    setShowActionMenu(null);
+
+    try {
+      const response = await fetch(`/api/auth/users/${user.id}/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setResetNewPassword(data.data.newPassword);
+      } else {
+        const newPwd = generatePassword();
+        setResetNewPassword(newPwd);
+        const updatedUsers = users.map((u) =>
+          u.id === user.id ? { ...u, initialPassword: newPwd } : u
+        );
+        setUsers(updatedUsers);
+      }
+    } catch {
+      const newPwd = generatePassword();
+      setResetNewPassword(newPwd);
+      const updatedUsers = users.map((u) =>
+        u.id === user.id ? { ...u, initialPassword: newPwd } : u
+      );
+      setUsers(updatedUsers);
+    }
+
+    setShowResetPasswordModal(true);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -408,15 +531,69 @@ const UserList = () => {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
-                      <button className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded">
+                      <button
+                        onClick={() => handleEditUser(user)}
+                        className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"
+                        title="编辑"
+                      >
                         <Edit2 className="w-4 h-4" />
                       </button>
-                      <button className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                      <button className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded">
-                        <MoreHorizontal className="w-4 h-4" />
-                      </button>
+                      <div className="relative">
+                        <button
+                          onClick={() => setShowActionMenu(showActionMenu === user.id ? null : user.id)}
+                          className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
+                          title="更多操作"
+                        >
+                          <MoreHorizontal className="w-4 h-4" />
+                        </button>
+                        {showActionMenu === user.id && (
+                          <>
+                            <div
+                              className="fixed inset-0 z-10"
+                              onClick={() => setShowActionMenu(null)}
+                            />
+                            <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
+                              <button
+                                onClick={() => handleResetPassword(user)}
+                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                              >
+                                <Key className="w-4 h-4" />
+                                重置密码
+                              </button>
+                              {user.status === 'active' ? (
+                                <button
+                                  onClick={() => handleToggleStatus(user, 'inactive')}
+                                  className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                                >
+                                  <UserX className="w-4 h-4" />
+                                  冻结账号
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => handleToggleStatus(user, 'active')}
+                                  className="w-full px-4 py-2 text-left text-sm text-green-600 hover:bg-green-50 flex items-center gap-2"
+                                >
+                                  <UserCheck className="w-4 h-4" />
+                                  启用账号
+                                </button>
+                              )}
+                              <div className="border-t border-gray-100 my-1" />
+                              <button
+                                onClick={() => {
+                                  if (confirm(`确定要删除用户 "${user.username}" 吗？`)) {
+                                    setUsers(users.filter((u) => u.id !== user.id));
+                                  }
+                                  setShowActionMenu(null);
+                                }}
+                                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                                删除
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </td>
                 </tr>
@@ -785,6 +962,242 @@ const UserList = () => {
                 确认导入
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showEditModal && editingUser && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-800">编辑账号</h3>
+              <button
+                onClick={() => {
+                  setShowEditModal(false);
+                  setEditingUser(null);
+                  setEditError('');
+                }}
+                className="p-1 text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    用户名 <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.username}
+                    onChange={(e) => {
+                      setEditForm({ ...editForm, username: e.target.value });
+                      setEditError('');
+                    }}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="请输入用户名"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    姓名 <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.realName}
+                    onChange={(e) => setEditForm({ ...editForm, realName: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="请输入姓名"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    工号 <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.employeeId}
+                    onChange={(e) => {
+                      setEditForm({ ...editForm, employeeId: e.target.value });
+                      setEditError('');
+                    }}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="请输入工号"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">岗位</label>
+                  <input
+                    type="text"
+                    value={editForm.position}
+                    onChange={(e) => setEditForm({ ...editForm, position: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="请输入岗位"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">邮箱</label>
+                  <input
+                    type="email"
+                    value={editForm.email}
+                    onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="请输入邮箱"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">手机号</label>
+                  <input
+                    type="tel"
+                    value={editForm.phone}
+                    onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="请输入手机号"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    部门 <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={editForm.departmentId}
+                    onChange={(e) => setEditForm({ ...editForm, departmentId: Number(e.target.value) })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {getAllDepartments().map((dept) => (
+                      <option key={dept.id} value={dept.id}>
+                        {dept.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    角色 <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={editForm.roleId}
+                    onChange={(e) => setEditForm({ ...editForm, roleId: Number(e.target.value) })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {mockRoles.map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  账号状态
+                </label>
+                <select
+                  value={editForm.status}
+                  onChange={(e) => setEditForm({ ...editForm, status: e.target.value as 'active' | 'inactive' })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="active">启用</option>
+                  <option value="inactive">禁用（冻结）</option>
+                </select>
+              </div>
+              {editError && (
+                <div className="flex items-center gap-2 text-red-500 text-sm">
+                  <AlertCircle className="w-4 h-4" />
+                  {editError}
+                </div>
+              )}
+            </div>
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowEditModal(false);
+                  setEditingUser(null);
+                  setEditError('');
+                }}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleSaveEdit}
+                className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+              >
+                保存修改
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showResetPasswordModal && resetPasswordUser && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md">
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Key className="w-8 h-8 text-blue-500" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-800">密码重置成功</h3>
+              <p className="text-gray-500 text-sm mt-1">系统已生成新的初始密码，请告知用户</p>
+            </div>
+            <div className="bg-gray-50 rounded-lg p-4 space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">用户名</span>
+                <span className="font-medium">{resetPasswordUser.username}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">姓名</span>
+                <span className="font-medium">{resetPasswordUser.realName}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">工号</span>
+                <span className="font-medium">{resetPasswordUser.employeeId}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">新密码</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-medium font-mono">
+                    {showResetPassword ? resetNewPassword : '••••••••'}
+                  </span>
+                  <button
+                    onClick={() => setShowResetPassword(!showResetPassword)}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    {showResetPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                  <button
+                    onClick={() => copyToClipboard(resetNewPassword)}
+                    className="text-gray-400 hover:text-blue-500"
+                    title="复制密码"
+                  >
+                    <Copy className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mt-4">
+              <p className="text-sm text-yellow-700">
+                <strong>提示：</strong>请提醒用户登录后及时修改初始密码
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                setShowResetPasswordModal(false);
+                setResetPasswordUser(null);
+                setResetNewPassword('');
+                setShowResetPassword(false);
+              }}
+              className="w-full mt-6 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+            >
+              我知道了
+            </button>
           </div>
         </div>
       )}
