@@ -109,3 +109,23 @@ export const getTaskTypeColor = (taskType: string) => {
   };
   return colorMap[taskType] || 'text-gray-600 bg-gray-50';
 };
+
+export const getWorkhourTypeText = (type: string) => {
+  const textMap: Record<string, string> = {
+    effective: '有效工时',
+    overtime: '加班工时',
+    idle: '闲置工时',
+    ineffective: '无效工时',
+  };
+  return textMap[type] || type;
+};
+
+export const getWorkhourTypeColor = (type: string) => {
+  const colorMap: Record<string, string> = {
+    effective: 'text-green-700 bg-green-100',
+    overtime: 'text-orange-700 bg-orange-100',
+    idle: 'text-gray-600 bg-gray-100',
+    ineffective: 'text-red-700 bg-red-100',
+  };
+  return colorMap[type] || 'text-gray-600 bg-gray-50';
+};

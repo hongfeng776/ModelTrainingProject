@@ -27,11 +27,13 @@ import {
   getTaskTypeColor,
   getPriorityText,
   getPriorityColor,
+  getWorkhourTypeText,
+  getWorkhourTypeColor,
 } from '@/utils/format';
 import { cn } from '@/lib/utils';
 import dayjs from 'dayjs';
 import useUserStore from '@/store/useUserStore';
-import type { Timesheet, Task } from '@/types';
+import type { Timesheet, Task, WorkhourType, WorkhourBreakdown } from '@/types';
 
 const Daily = () => {
   const { user } = useUserStore();
@@ -49,10 +51,21 @@ const Daily = () => {
   const [taskSearchQuery, setTaskSearchQuery] = useState('');
   const [taskFilterProject, setTaskFilterProject] = useState<number | ''>('');
   const [taskFilterType, setTaskFilterType] = useState<string>('');
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    taskId: string;
+    hours: string;
+    description: string;
+    workhourBreakdown: { type: WorkhourType; hours: string; remark: string }[];
+  }>({
     taskId: '',
     hours: '',
     description: '',
+    workhourBreakdown: [
+      { type: 'effective', hours: '', remark: '' },
+      { type: 'overtime', hours: '', remark: '' },
+      { type: 'idle', hours: '', remark: '' },
+      { type: 'ineffective', hours: '', remark: '' },
+    ],
   });
 
   const assignedTaskIds = mockTaskAssignments
@@ -149,12 +162,53 @@ const Daily = () => {
     return grouped;
   }, [todayTimesheets]);
 
+  const getWorkhourByType = (timesheets: Timesheet[], type: WorkhourType) => {
+    return timesheets.reduce((sum, ts) => {
+      const breakdown = ts.workhourBreakdown?.find((b) => b.type === type);
+      return sum + (breakdown?.hours || 0);
+    }, 0);
+  };
+
+  const totalByWorkhourType = useMemo(() => {
+    return {
+      effective: getWorkhourByType(todayTimesheets, 'effective'),
+      overtime: getWorkhourByType(todayTimesheets, 'overtime'),
+      idle: getWorkhourByType(todayTimesheets, 'idle'),
+      ineffective: getWorkhourByType(todayTimesheets, 'ineffective'),
+    };
+  }, [todayTimesheets]);
+
+  const handleWorkhourChange = (type: WorkhourType, field: 'hours' | 'remark', value: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      workhourBreakdown: prev.workhourBreakdown.map((item) =>
+        item.type === type ? { ...item, [field]: value } : item
+      ),
+    }));
+  };
+
+  const getTotalWorkhours = () => {
+    return formData.workhourBreakdown.reduce((sum, item) => {
+      return sum + (parseFloat(item.hours) || 0);
+    }, 0);
+  };
+
   const changeDate = (days: number) => {
     setSelectedDate(dayjs(selectedDate).add(days, 'day').format('YYYY-MM-DD'));
   };
 
   const resetForm = () => {
-    setFormData({ taskId: '', hours: '', description: '' });
+    setFormData({
+      taskId: '',
+      hours: '',
+      description: '',
+      workhourBreakdown: [
+        { type: 'effective', hours: '', remark: '' },
+        { type: 'overtime', hours: '', remark: '' },
+        { type: 'idle', hours: '', remark: '' },
+        { type: 'ineffective', hours: '', remark: '' },
+      ],
+    });
     setValidationError('');
     setTaskSearchQuery('');
     setTaskFilterProject('');
@@ -169,10 +223,24 @@ const Daily = () => {
   const openEditModal = (timesheet: Timesheet) => {
     if (timesheet.status !== 'draft') return;
     setEditingTimesheet(timesheet);
+
+    const defaultBreakdown = [
+      { type: 'effective', hours: '', remark: '' },
+      { type: 'overtime', hours: '', remark: '' },
+      { type: 'idle', hours: '', remark: '' },
+      { type: 'ineffective', hours: '', remark: '' },
+    ];
+
+    const mergedBreakdown = defaultBreakdown.map((item) => {
+      const existing = timesheet.workhourBreakdown?.find((b) => b.type === item.type);
+      return existing ? { ...item, hours: existing.hours.toString(), remark: existing.remark } : item;
+    });
+
     setFormData({
       taskId: timesheet.taskId.toString(),
       hours: timesheet.hours.toString(),
       description: timesheet.description,
+      workhourBreakdown: mergedBreakdown,
     });
     setValidationError('');
     setShowEditModal(true);
@@ -192,20 +260,28 @@ const Daily = () => {
       return false;
     }
 
-    if (!formData.hours || parseFloat(formData.hours) <= 0) {
-      setValidationError('请填写有效的工作时长');
+    const totalHours = getTotalWorkhours();
+    if (totalHours <= 0) {
+      setValidationError('请填写有效的工作时长（至少填写一类工时）');
       return false;
     }
 
-    const hours = parseFloat(formData.hours);
-    if (hours > 24) {
-      setValidationError('单日工时不能超过24小时');
+    if (totalHours > 24) {
+      setValidationError('单日总工时不能超过24小时');
+      return false;
+    }
+
+    const hasEmptyRemark = formData.workhourBreakdown.some(
+      (item) => parseFloat(item.hours) > 0 && !item.remark.trim()
+    );
+    if (hasEmptyRemark) {
+      setValidationError('请为所有已填写的工时类型填写消耗原因');
       return false;
     }
 
     const taskId = parseInt(formData.taskId);
     const remainingHours = getTaskRemainingHours(taskId, excludeTimesheetId);
-    if (hours > remainingHours && remainingHours > 0) {
+    if (totalHours > remainingHours && remainingHours > 0) {
       setValidationError(`该任务剩余可填报工时为 ${remainingHours.toFixed(1)} 小时，当前填报时长超出预估`);
       return false;
     }
@@ -213,16 +289,31 @@ const Daily = () => {
     return true;
   };
 
+  const getWorkhourBreakdownData = (): WorkhourBreakdown[] => {
+    return formData.workhourBreakdown
+      .filter((item) => parseFloat(item.hours) > 0)
+      .map((item) => ({
+        type: item.type,
+        hours: parseFloat(item.hours),
+        remark: item.remark,
+      }));
+  };
+
   const handleAddTimesheet = () => {
     if (!validateForm()) return;
+
+    const workhourBreakdown = getWorkhourBreakdownData();
+    const totalBreakdownHours = workhourBreakdown.reduce((sum, b) => sum + b.hours, 0);
+    const totalHours = parseFloat(formData.hours) || totalBreakdownHours;
 
     const newEntry: Timesheet = {
       id: Math.max(...timesheets.map((t) => t.id), 0) + 1,
       userId: currentUserId,
       taskId: parseInt(formData.taskId),
       workDate: selectedDate,
-      hours: parseFloat(formData.hours),
+      hours: totalHours,
       description: formData.description,
+      workhourBreakdown,
       status: 'draft',
       createdAt: new Date().toISOString(),
     };
@@ -234,14 +325,19 @@ const Daily = () => {
   const handleEditTimesheet = () => {
     if (!editingTimesheet || !validateForm(editingTimesheet.id)) return;
 
+    const workhourBreakdown = getWorkhourBreakdownData();
+    const totalBreakdownHours = workhourBreakdown.reduce((sum, b) => sum + b.hours, 0);
+    const totalHours = parseFloat(formData.hours) || totalBreakdownHours;
+
     setTimesheets(
       timesheets.map((t) =>
         t.id === editingTimesheet.id
           ? {
               ...t,
               taskId: parseInt(formData.taskId),
-              hours: parseFloat(formData.hours),
+              hours: totalHours,
               description: formData.description,
+              workhourBreakdown,
               updatedAt: new Date().toISOString(),
             }
           : t
@@ -320,35 +416,79 @@ const Daily = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-        <div className="bg-white rounded-xl p-5 shadow-sm">
+      <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-9 gap-3">
+        <div className="bg-white rounded-xl p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-gray-500 text-sm">今日工时</p>
-              <p className="text-2xl font-bold text-gray-800 mt-1">{totalHours}h</p>
+              <p className="text-gray-500 text-xs">今日总工时</p>
+              <p className="text-xl font-bold text-gray-800 mt-1">{totalHours.toFixed(1)}h</p>
             </div>
-            <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-              <Clock className="w-5 h-5 text-blue-600" />
+            <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+              <Clock className="w-4 h-4 text-blue-600" />
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-5 shadow-sm">
-          <p className="text-gray-500 text-sm">填报条目</p>
-          <p className="text-2xl font-bold text-gray-800 mt-1">{todayTimesheets.length}</p>
+        <div className="bg-white rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-gray-500 text-xs">有效工时</p>
+              <p className="text-xl font-bold text-green-600 mt-1">{totalByWorkhourType.effective.toFixed(1)}h</p>
+            </div>
+            <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+              <CheckCircle className="w-4 h-4 text-green-600" />
+            </div>
+          </div>
         </div>
-        <div className="bg-white rounded-xl p-5 shadow-sm">
-          <p className="text-gray-500 text-sm">待提交</p>
-          <p className="text-2xl font-bold text-orange-500 mt-1">{draftCount}</p>
+        <div className="bg-white rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-gray-500 text-xs">加班工时</p>
+              <p className="text-xl font-bold text-orange-600 mt-1">{totalByWorkhourType.overtime.toFixed(1)}h</p>
+            </div>
+            <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
+              <Clock className="w-4 h-4 text-orange-600" />
+            </div>
+          </div>
         </div>
-        <div className="bg-white rounded-xl p-5 shadow-sm">
-          <p className="text-gray-500 text-sm">已通过</p>
-          <p className="text-2xl font-bold text-green-500 mt-1">
+        <div className="bg-white rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-gray-500 text-xs">闲置工时</p>
+              <p className="text-xl font-bold text-gray-500 mt-1">{totalByWorkhourType.idle.toFixed(1)}h</p>
+            </div>
+            <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center">
+              <Clock className="w-4 h-4 text-gray-500" />
+            </div>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-gray-500 text-xs">无效工时</p>
+              <p className="text-xl font-bold text-red-600 mt-1">{totalByWorkhourType.ineffective.toFixed(1)}h</p>
+            </div>
+            <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
+              <AlertCircle className="w-4 h-4 text-red-600" />
+            </div>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl p-4 shadow-sm">
+          <p className="text-gray-500 text-xs">填报条目</p>
+          <p className="text-xl font-bold text-gray-800 mt-1">{todayTimesheets.length}</p>
+        </div>
+        <div className="bg-white rounded-xl p-4 shadow-sm">
+          <p className="text-gray-500 text-xs">待提交</p>
+          <p className="text-xl font-bold text-orange-500 mt-1">{draftCount}</p>
+        </div>
+        <div className="bg-white rounded-xl p-4 shadow-sm">
+          <p className="text-gray-500 text-xs">已通过</p>
+          <p className="text-xl font-bold text-green-500 mt-1">
             {todayTimesheets.filter((t) => t.status === 'approved').length}
           </p>
         </div>
-        <div className="bg-white rounded-xl p-5 shadow-sm">
-          <p className="text-gray-500 text-sm">待办任务</p>
-          <p className="text-2xl font-bold text-purple-500 mt-1">
+        <div className="bg-white rounded-xl p-4 shadow-sm">
+          <p className="text-gray-500 text-xs">待办任务</p>
+          <p className="text-xl font-bold text-purple-500 mt-1">
             {assignedTasks.length}
           </p>
         </div>
@@ -451,8 +591,8 @@ const Daily = () => {
                 <th className="px-4 py-3 font-medium">任务ID</th>
                 <th className="px-4 py-3 font-medium">任务名称</th>
                 <th className="px-4 py-3 font-medium">所属项目</th>
-                <th className="px-4 py-3 font-medium">任务类型</th>
-                <th className="px-4 py-3 font-medium">工作时长</th>
+                <th className="px-4 py-3 font-medium">工时拆分</th>
+                <th className="px-4 py-3 font-medium">总时长</th>
                 <th className="px-4 py-3 font-medium">工作描述</th>
                 <th className="px-4 py-3 font-medium">状态</th>
                 <th className="px-4 py-3 font-medium">填报时间</th>
@@ -470,6 +610,7 @@ const Daily = () => {
                 todayTimesheets.map((ts) => {
                   const task = getTaskInfo(ts.taskId);
                   const isDraft = ts.status === 'draft';
+                  const breakdowns = ts.workhourBreakdown || [];
                   return (
                     <tr key={ts.id} className="border-b border-gray-100 hover:bg-gray-50">
                       <td className="px-4 py-3">
@@ -484,11 +625,21 @@ const Daily = () => {
                         {task ? getProjectName(task.projectId) : '-'}
                       </td>
                       <td className="px-4 py-3">
-                        {task && (
-                          <span className={cn('px-2 py-1 rounded text-xs', getTaskTypeColor(task.taskType))}>
-                            {getTaskTypeText(task.taskType)}
-                          </span>
-                        )}
+                        <div className="flex flex-wrap gap-1">
+                          {breakdowns.length > 0 ? (
+                            breakdowns.map((b) => (
+                              <span
+                                key={b.type}
+                                className={cn('px-2 py-0.5 rounded text-xs font-medium', getWorkhourTypeColor(b.type))}
+                                title={b.remark}
+                              >
+                                {getWorkhourTypeText(b.type)}: {b.hours}h
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-gray-400 text-xs">未拆分</span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-gray-600 font-medium">{ts.hours} 小时</td>
                       <td className="px-4 py-3 text-gray-600 max-w-xs truncate text-sm">
@@ -712,24 +863,46 @@ const Daily = () => {
                 </div>
               )}
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  工作时长（小时） <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  min="0.5"
-                  max="24"
-                  step="0.5"
-                  value={formData.hours}
-                  onChange={(e) => {
-                    setFormData({ ...formData, hours: e.target.value });
-                    setValidationError('');
-                  }}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="例如：8"
-                />
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-blue-700 font-medium">工时类型拆分</span>
+                  <span className="text-sm font-bold text-blue-700">
+                    已填写：{getTotalWorkhours().toFixed(1)} 小时
+                  </span>
+                </div>
               </div>
+
+              {(['effective', 'overtime', 'idle', 'ineffective'] as WorkhourType[]).map((type) => (
+                <div key={type} className="border border-gray-200 rounded-lg p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className={cn('px-2 py-1 rounded text-xs font-medium', getWorkhourTypeColor(type))}>
+                      {getWorkhourTypeText(type)}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs text-gray-500">时长</label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="24"
+                        step="0.5"
+                        value={formData.workhourBreakdown.find((b) => b.type === type)?.hours || ''}
+                        onChange={(e) => handleWorkhourChange(type, 'hours', e.target.value)}
+                        className="w-20 px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="0"
+                      />
+                      <span className="text-xs text-gray-500">小时</span>
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={formData.workhourBreakdown.find((b) => b.type === type)?.remark || ''}
+                    onChange={(e) => handleWorkhourChange(type, 'remark', e.target.value)}
+                    className="w-full px-2 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder={`请填写${getWorkhourTypeText(type)}的消耗原因...`}
+                  />
+                </div>
+              ))}
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">工作描述</label>
                 <textarea
@@ -753,10 +926,10 @@ const Daily = () => {
               </button>
               <button
                 onClick={handleAddTimesheet}
-                disabled={filteredTasks.length === 0}
+                disabled={filteredTasks.length === 0 || getTotalWorkhours() <= 0}
                 className={cn(
                   'flex-1 px-4 py-2 rounded-lg',
-                  filteredTasks.length > 0
+                  filteredTasks.length > 0 && getTotalWorkhours() > 0
                     ? 'bg-blue-500 text-white hover:bg-blue-600'
                     : 'bg-gray-300 text-gray-500 cursor-not-allowed'
                 )}
@@ -838,23 +1011,46 @@ const Daily = () => {
                 </div>
               )}
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  工作时长（小时） <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  min="0.5"
-                  max="24"
-                  step="0.5"
-                  value={formData.hours}
-                  onChange={(e) => {
-                    setFormData({ ...formData, hours: e.target.value });
-                    setValidationError('');
-                  }}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-blue-700 font-medium">工时类型拆分</span>
+                  <span className="text-sm font-bold text-blue-700">
+                    已填写：{getTotalWorkhours().toFixed(1)} 小时
+                  </span>
+                </div>
               </div>
+
+              {(['effective', 'overtime', 'idle', 'ineffective'] as WorkhourType[]).map((type) => (
+                <div key={type} className="border border-gray-200 rounded-lg p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className={cn('px-2 py-1 rounded text-xs font-medium', getWorkhourTypeColor(type))}>
+                      {getWorkhourTypeText(type)}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs text-gray-500">时长</label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="24"
+                        step="0.5"
+                        value={formData.workhourBreakdown.find((b) => b.type === type)?.hours || ''}
+                        onChange={(e) => handleWorkhourChange(type, 'hours', e.target.value)}
+                        className="w-20 px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="0"
+                      />
+                      <span className="text-xs text-gray-500">小时</span>
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={formData.workhourBreakdown.find((b) => b.type === type)?.remark || ''}
+                    onChange={(e) => handleWorkhourChange(type, 'remark', e.target.value)}
+                    className="w-full px-2 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder={`请填写${getWorkhourTypeText(type)}的消耗原因...`}
+                  />
+                </div>
+              ))}
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">工作描述</label>
                 <textarea
@@ -862,6 +1058,7 @@ const Daily = () => {
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                  placeholder="请描述今天的工作内容..."
                 />
               </div>
             </div>
@@ -878,7 +1075,13 @@ const Daily = () => {
               </button>
               <button
                 onClick={handleEditTimesheet}
-                className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+                disabled={getTotalWorkhours() <= 0}
+                className={cn(
+                  'flex-1 px-4 py-2 rounded-lg',
+                  getTotalWorkhours() > 0
+                    ? 'bg-blue-500 text-white hover:bg-blue-600'
+                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                )}
               >
                 保存修改
               </button>

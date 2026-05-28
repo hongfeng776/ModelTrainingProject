@@ -175,6 +175,14 @@ export interface Task {
   updatedAt: string;
 }
 
+export type WorkhourType = 'effective' | 'overtime' | 'idle' | 'ineffective';
+
+export interface WorkhourBreakdown {
+  type: WorkhourType;
+  hours: number;
+  remark: string;
+}
+
 export interface Timesheet {
   id: number;
   userId: number;
@@ -182,10 +190,12 @@ export interface Timesheet {
   workDate: string;
   hours: number;
   description: string;
+  workhourBreakdown: WorkhourBreakdown[];
   status: 'draft' | 'submitted' | 'approved' | 'rejected';
   auditorId?: number;
   rejectReason?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface OperationLog {

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { User, Food, DietRecord, NutritionGoal, Recipe, Alert, DailyStats, MealType, FoodCategory, Meal, DEFAULT_MEALS } from '@/types';
+import { User, Food, DietRecord, DietRecordItem, NutritionGoal, Recipe, Alert, DailyStats, MealType, FoodCategory, Meal, DEFAULT_MEALS } from '@/types';
 import {
   mockUser,
   mockDietRecords,
@@ -159,6 +159,10 @@ interface AppState {
   updateUser: (user: Partial<User>) => void;
   addDietRecord: (record: Omit<DietRecord, 'id' | 'createdAt'>) => void;
   deleteDietRecord: (recordId: string) => void;
+  updateDietRecordItem: (recordId: string, itemId: string, updates: Partial<DietRecordItem>) => void;
+  deleteDietRecordItem: (recordId: string, itemId: string) => void;
+  voidDietRecordItem: (recordId: string, itemId: string) => void;
+  getRecent7DaysRecords: () => { date: string; records: DietRecord[]; totalCalories: number }[];
   addCustomFood: (food: Omit<Food, 'id' | 'isCustom' | 'isOfficial' | 'userId'>) => void;
   updateCustomFood: (foodId: string, updates: Partial<Food>) => void;
   deleteCustomFood: (foodId: string) => void;
@@ -411,6 +415,95 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((state) => ({
       dietRecords: state.dietRecords.filter((r) => r.id !== recordId),
     })),
+
+  updateDietRecordItem: (recordId, itemId, updates) =>
+    set((state) => ({
+      dietRecords: state.dietRecords.map((record) => {
+        if (record.id !== recordId) return record;
+        const updatedItems = record.items.map((item) =>
+          item.id === itemId ? { ...item, ...updates } : item
+        );
+        const totalCalories = updatedItems.reduce((sum, item) => sum + (item.status !== 'voided' ? item.calories : 0), 0);
+        const totalProtein = updatedItems.reduce((sum, item) => sum + (item.status !== 'voided' ? item.protein : 0), 0);
+        const totalFat = updatedItems.reduce((sum, item) => sum + (item.status !== 'voided' ? item.fat : 0), 0);
+        const totalCarbs = updatedItems.reduce((sum, item) => sum + (item.status !== 'voided' ? item.carbs : 0), 0);
+        return {
+          ...record,
+          items: updatedItems,
+          totalCalories,
+          totalProtein,
+          totalFat,
+          totalCarbs,
+        };
+      }),
+    })),
+
+  deleteDietRecordItem: (recordId, itemId) =>
+    set((state) => ({
+      dietRecords: state.dietRecords.map((record) => {
+        if (record.id !== recordId) return record;
+        const updatedItems = record.items.filter((item) => item.id !== itemId);
+        const totalCalories = updatedItems.reduce((sum, item) => sum + (item.status !== 'voided' ? item.calories : 0), 0);
+        const totalProtein = updatedItems.reduce((sum, item) => sum + (item.status !== 'voided' ? item.protein : 0), 0);
+        const totalFat = updatedItems.reduce((sum, item) => sum + (item.status !== 'voided' ? item.fat : 0), 0);
+        const totalCarbs = updatedItems.reduce((sum, item) => sum + (item.status !== 'voided' ? item.carbs : 0), 0);
+        return {
+          ...record,
+          items: updatedItems,
+          totalCalories,
+          totalProtein,
+          totalFat,
+          totalCarbs,
+        };
+      }),
+    })),
+
+  voidDietRecordItem: (recordId, itemId) =>
+    set((state) => ({
+      dietRecords: state.dietRecords.map((record) => {
+        if (record.id !== recordId) return record;
+        const updatedItems = record.items.map((item) =>
+          item.id === itemId
+            ? { ...item, status: 'voided' as const, voidedAt: new Date().toISOString() }
+            : item
+        );
+        const totalCalories = updatedItems.reduce((sum, item) => sum + (item.status !== 'voided' ? item.calories : 0), 0);
+        const totalProtein = updatedItems.reduce((sum, item) => sum + (item.status !== 'voided' ? item.protein : 0), 0);
+        const totalFat = updatedItems.reduce((sum, item) => sum + (item.status !== 'voided' ? item.fat : 0), 0);
+        const totalCarbs = updatedItems.reduce((sum, item) => sum + (item.status !== 'voided' ? item.carbs : 0), 0);
+        return {
+          ...record,
+          items: updatedItems,
+          totalCalories,
+          totalProtein,
+          totalFat,
+          totalCarbs,
+        };
+      }),
+    })),
+
+  getRecent7DaysRecords: () => {
+    const recordsByDate: Record<string, DietRecord[]> = {};
+    const today = dayjs();
+    
+    for (let i = 0; i < 7; i++) {
+      const dateStr = today.subtract(i, 'day').format('YYYY-MM-DD');
+      recordsByDate[dateStr] = [];
+    }
+    
+    get().dietRecords.forEach((record) => {
+      const recordDate = dayjs(record.recordDate).format('YYYY-MM-DD');
+      if (recordsByDate[recordDate] !== undefined) {
+        recordsByDate[recordDate].push(record);
+      }
+    });
+    
+    return Object.entries(recordsByDate).map(([date, records]) => ({
+      date,
+      records,
+      totalCalories: records.reduce((sum, r) => sum + r.totalCalories, 0),
+    })).sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf());
+  },
 
   addCustomFood: (food) => {
     const newFood: Food = {

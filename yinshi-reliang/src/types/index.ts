@@ -88,6 +88,8 @@ export interface Meal {
 
 export type MealType = string;
 
+export type RecordItemStatus = 'normal' | 'editing' | 'deleting' | 'voided';
+
 export interface DietRecordItem {
   id: string;
   foodId: string;
@@ -103,6 +105,9 @@ export interface DietRecordItem {
   protein: number;
   fat: number;
   carbs: number;
+  status?: RecordItemStatus;
+  voidedAt?: string;
+  createdAt?: string;
 }
 
 export interface DietRecord {

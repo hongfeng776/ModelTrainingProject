@@ -2,40 +2,68 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, Edit2, Trash2, Droplets, Download } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Input';
 import { useIntakeStore, useSettingsStore } from '@/store';
 import { WATER_TYPES } from '@/constants/config';
 import { formatDateTime, getPeriodByTime } from '@/utils/date';
 import { Modal } from '@/components/ui/Modal';
 import { IntakeRecord, WaterType } from '@/types';
+import { AnimatedDatePicker } from '@/components/ui/AnimatedDatePicker';
+import { AnimatedWaterTypeTag } from '@/components/ui/AnimatedWaterTypeTag';
+import { AnimatedAmountSlider } from '@/components/ui/AnimatedAmountSlider';
+import { EmptyResultAnimation } from '@/components/ui/EmptyResultAnimation';
 
 export const RecordsPage = () => {
   const { records, updateRecord, deleteRecord, batchDeleteRecords } = useIntakeStore();
   const { addToast } = useSettingsStore();
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterType, setFilterType] = useState('all');
+  const [selectedWaterTypes, setSelectedWaterTypes] = useState<string[]>([]);
   const [dateRange, setDateRange] = useState({ start: '', end: '' });
+  const [amountRange, setAmountRange] = useState({ min: 50, max: 2000 });
   const [selectedRecords, setSelectedRecords] = useState<string[]>([]);
   const [editingRecord, setEditingRecord] = useState<IntakeRecord | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'single' | 'batch'; id?: string; count?: number } | null>(null);
   const [recentlyDeleted, setRecentlyDeleted] = useState<IntakeRecord[]>([]);
+  const [isFiltering, setIsFiltering] = useState(false);
+  const [showWaterFlow, setShowWaterFlow] = useState(false);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const filterDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const filteredRecords = useMemo(() => {
     return records
       .filter(record => {
-        const matchType = filterType === 'all' || record.waterType === filterType;
+        const matchType = selectedWaterTypes.length === 0 || selectedWaterTypes.includes(record.waterType);
         const matchSearch = record.amountMl.toString().includes(searchTerm) ||
           record.waterType.includes(searchTerm.toLowerCase()) ||
           (record.note && record.note.toLowerCase().includes(searchTerm.toLowerCase()));
         const matchDate = (!dateRange.start || new Date(record.intakeTime) >= new Date(dateRange.start)) &&
           (!dateRange.end || new Date(record.intakeTime) <= new Date(dateRange.end + 'T23:59:59'));
-        return matchType && matchSearch && matchDate;
+        const matchAmount = record.amountMl >= amountRange.min && record.amountMl <= amountRange.max;
+        return matchType && matchSearch && matchDate && matchAmount;
       })
       .sort((a, b) => new Date(b.intakeTime).getTime() - new Date(a.intakeTime).getTime());
-  }, [records, searchTerm, filterType, dateRange]);
+  }, [records, searchTerm, selectedWaterTypes, dateRange, amountRange]);
+
+  useEffect(() => {
+    if (filterDebounceRef.current) {
+      clearTimeout(filterDebounceRef.current);
+    }
+    
+    setIsFiltering(true);
+    setShowWaterFlow(true);
+    
+    filterDebounceRef.current = setTimeout(() => {
+      setShowWaterFlow(false);
+      setIsFiltering(false);
+    }, 400);
+
+    return () => {
+      if (filterDebounceRef.current) {
+        clearTimeout(filterDebounceRef.current);
+      }
+    };
+  }, [filteredRecords.map(r => r.id).join(',')]);
 
   useEffect(() => {
     return () => {
@@ -59,6 +87,14 @@ export const RecordsPage = () => {
     } else {
       setSelectedRecords(prev => prev.filter(r => r !== id));
     }
+  };
+
+  const handleWaterTypeToggle = (value: string) => {
+    setSelectedWaterTypes(prev => 
+      prev.includes(value) 
+        ? prev.filter(v => v !== value)
+        : [...prev, value]
+    );
   };
 
   const handleBatchDelete = () => {
@@ -160,6 +196,12 @@ export const RecordsPage = () => {
     }
   };
 
+  const waterTypeOptions = WATER_TYPES.map(t => ({
+    value: t.value,
+    label: t.label,
+    color: t.color,
+  }));
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -181,8 +223,8 @@ export const RecordsPage = () => {
         </div>
       </div>
 
-      <Card className="p-4">
-        <div className="flex flex-col lg:flex-row gap-4">
+      <Card className="p-5">
+        <div className="space-y-5">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
             <input
@@ -193,34 +235,65 @@ export const RecordsPage = () => {
               className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
           </div>
-          <div className="flex gap-2">
-            <Select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-              className="w-40"
-            >
-              <option value="all">全部类型</option>
-              {WATER_TYPES.map(type => (
-                <option key={type.value} value={type.value}>{type.label}</option>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-700">饮水类型</label>
+            <div className="flex flex-wrap gap-2">
+              {waterTypeOptions.map(type => (
+                <AnimatedWaterTypeTag
+                  key={type.value}
+                  type={type}
+                  isSelected={selectedWaterTypes.includes(type.value)}
+                  onToggle={handleWaterTypeToggle}
+                />
               ))}
-            </Select>
-            <input
-              type="date"
-              value={dateRange.start}
-              onChange={(e) => setDateRange(_prev => ({ ..._prev, start: e.target.value }))}
-              className="px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            />
-            <input
-              type="date"
-              value={dateRange.end}
-              onChange={(e) => setDateRange(_prev => ({ ..._prev, end: e.target.value }))}
-              className="px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">日期范围</label>
+              <div className="flex gap-2 items-center">
+                <div className="flex-1">
+                  <AnimatedDatePicker
+                    value={dateRange.start}
+                    onChange={(value) => setDateRange(prev => ({ ...prev, start: value }))}
+                    placeholder="开始日期"
+                  />
+                </div>
+                <span className="text-gray-400">至</span>
+                <div className="flex-1">
+                  <AnimatedDatePicker
+                    value={dateRange.end}
+                    onChange={(value) => setDateRange(prev => ({ ...prev, end: value }))}
+                    placeholder="结束日期"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-700">饮水量区间</label>
+            <AnimatedAmountSlider
+              minValue={amountRange.min}
+              maxValue={amountRange.max}
+              onMinChange={(value) => setAmountRange(prev => ({ ...prev, min: value }))}
+              onMaxChange={(value) => setAmountRange(prev => ({ ...prev, max: value }))}
+              minLimit={50}
+              maxLimit={2000}
             />
           </div>
         </div>
       </Card>
 
-      <Card className="p-0 overflow-hidden">
+      <Card className="p-0 overflow-hidden relative">
+        {showWaterFlow && (
+          <div className="absolute inset-0 overflow-hidden pointer-events-none z-10">
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-400/20 to-transparent animate-water-flow" />
+          </div>
+        )}
+        
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-gray-50">
@@ -243,78 +316,92 @@ export const RecordsPage = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredRecords.map(record => (
-                <tr 
-                  key={record.id} 
-                  className={`border-t border-gray-50 transition-colors ${selectedRecords.includes(record.id) ? 'bg-primary-50' : 'hover:bg-gray-50'}`}
-                  onClick={() => handleSelectRecord(record.id, !selectedRecords.includes(record.id))}
-                >
-                  <td className="py-3 px-4 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={selectedRecords.includes(record.id)}
-                      onChange={(e) => { e.stopPropagation(); handleSelectRecord(record.id, e.target.checked); }}
-                      className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500 cursor-pointer"
-                    />
-                  </td>
-                  <td className="py-3 px-4 cursor-text group/id" title={record.id}>
-                    <span className="text-xs font-mono text-gray-400 group-hover/id:text-gray-700 transition-colors">
-                      {record.id.slice(0, 8)}...
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 cursor-default">
-                    <span className="text-sm text-gray-900">
-                      {formatDateTime(new Date(record.intakeTime))}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 cursor-help" title={`${getPeriodByTime(new Date(record.intakeTime))}时段`}>
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors">
-                      {getPeriodByTime(new Date(record.intakeTime))}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right cursor-default">
-                    <span className="text-sm font-semibold text-gray-900">
-                      {record.amountMl}ml
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 cursor-help" title={WATER_TYPES.find(w => w.value === record.waterType)?.englishName}>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors">
-                      <Droplets className="w-3 h-3" />
-                      {WATER_TYPES.find(w => w.value === record.waterType)?.label}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 cursor-default">
-                    <span className="text-sm text-gray-500">
-                      {formatDateTime(new Date(record.createdAt))}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <div className="flex justify-end gap-1">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleEdit(record); }}
-                        className="p-1.5 rounded-lg transition-colors cursor-pointer hover:bg-blue-50 hover:text-blue-600"
-                        title="编辑记录"
-                      >
-                        <Edit2 className="w-4 h-4 text-gray-500" />
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleDelete(record.id); }}
-                        className="p-1.5 rounded-lg transition-colors cursor-pointer hover:bg-red-50"
-                        title="删除记录"
-                      >
-                        <Trash2 className="w-4 h-4 text-danger-500" />
-                      </button>
+              {isFiltering ? (
+                <tr>
+                  <td colSpan={8} className="py-8 text-center">
+                    <div className="flex items-center justify-center gap-2 text-gray-400">
+                      <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                     </div>
                   </td>
                 </tr>
-              ))}
-              {filteredRecords.length === 0 && (
+              ) : filteredRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center">
-                    <Droplets className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-                    <p className="text-gray-500">暂无记录</p>
+                  <td colSpan={8}>
+                    <EmptyResultAnimation />
                   </td>
                 </tr>
+              ) : (
+                filteredRecords.map((record, index) => (
+                  <tr 
+                    key={record.id}
+                    className={`border-t border-gray-50 transition-all ${selectedRecords.includes(record.id) ? 'bg-primary-50' : 'hover:bg-gray-50'}`}
+                    onClick={() => handleSelectRecord(record.id, !selectedRecords.includes(record.id))}
+                    style={{
+                      animationDelay: `${index * 50}ms`,
+                      animation: 'data-float-up 0.5s ease-out forwards',
+                    }}
+                  >
+                    <td className="py-3 px-4 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={selectedRecords.includes(record.id)}
+                        onChange={(e) => { e.stopPropagation(); handleSelectRecord(record.id, e.target.checked); }}
+                        className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500 cursor-pointer"
+                      />
+                    </td>
+                    <td className="py-3 px-4 cursor-text group/id" title={record.id}>
+                      <span className="text-xs font-mono text-gray-400 group-hover/id:text-gray-700 transition-colors">
+                        {record.id.slice(0, 8)}...
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 cursor-default">
+                      <span className="text-sm text-gray-900">
+                        {formatDateTime(new Date(record.intakeTime))}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 cursor-help" title={`${getPeriodByTime(new Date(record.intakeTime))}时段`}>
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors">
+                        {getPeriodByTime(new Date(record.intakeTime))}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right cursor-default">
+                      <span className="text-sm font-semibold text-gray-900">
+                        {record.amountMl}ml
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 cursor-help" title={WATER_TYPES.find(w => w.value === record.waterType)?.englishName}>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors">
+                        <Droplets className="w-3 h-3" />
+                        {WATER_TYPES.find(w => w.value === record.waterType)?.label}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 cursor-default">
+                      <span className="text-sm text-gray-500">
+                        {formatDateTime(new Date(record.createdAt))}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="flex justify-end gap-1">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleEdit(record); }}
+                          className="p-1.5 rounded-lg transition-colors cursor-pointer hover:bg-blue-50 hover:text-blue-600"
+                          title="编辑记录"
+                        >
+                          <Edit2 className="w-4 h-4 text-gray-500" />
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleDelete(record.id); }}
+                          className="p-1.5 rounded-lg transition-colors cursor-pointer hover:bg-red-50"
+                          title="删除记录"
+                        >
+                          <Trash2 className="w-4 h-4 text-danger-500" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
@@ -342,15 +429,15 @@ export const RecordsPage = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">类型</label>
-              <Select
+              <select
                 value={editingRecord.waterType}
                 onChange={(e) => setEditingRecord({ ...editingRecord, waterType: e.target.value as WaterType })}
-                className="w-full"
+                className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               >
                 {WATER_TYPES.map(type => (
                   <option key={type.value} value={type.value}>{type.label}</option>
                 ))}
-              </Select>
+              </select>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">时间</label>

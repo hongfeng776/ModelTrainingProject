@@ -1,10 +1,12 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import ReactECharts from 'echarts-for-react';
-import { Plus, Trash2, Calendar, Clock, Crown, Search, AlertTriangle, Info } from 'lucide-react';
-import { Card, Button, Tabs, List, Tag, Modal, Select, InputNumber, message, DatePicker, Input, Alert } from 'antd';
+import { Plus, Trash2, Calendar, Clock, Crown, Search, AlertTriangle, Info, History, ScrollText } from 'lucide-react';
+import { Card, Button, Tabs, List, Tag, Modal, Select, InputNumber, message, DatePicker, Input, Alert, Empty, Badge, Divider } from 'antd';
 import { useAppStore } from '@/store';
-import { MealType, FOOD_CATEGORIES, FoodCategory, FOOD_CATEGORY_META, Food, FOOD_UNITS, FoodUnit } from '@/types';
+import { MealType, FOOD_CATEGORIES, FoodCategory, FOOD_CATEGORY_META, Food, FOOD_UNITS, FoodUnit, DietRecordItem } from '@/types';
 import { FoodImage, optimizeImageUrl } from '@/components/FoodImage';
+import { RecordItem } from '@/components/RecordItem';
+import { HistoryReuseModal } from '@/components/HistoryReuseModal';
 import { quickFilterByInitial, fuzzySearchFoods } from '@/utils/search';
 import dayjs from 'dayjs';
 
@@ -23,9 +25,15 @@ export default function DietRecord() {
     deleteDietRecord,
     getMeals,
     getMealByValue,
+    updateDietRecordItem,
+    deleteDietRecordItem,
+    voidDietRecordItem,
+    getRecent7DaysRecords,
+    dietRecords,
   } = useAppStore();
 
   const [addModalVisible, setAddModalVisible] = useState(false);
+  const [historyModalVisible, setHistoryModalVisible] = useState(false);
   const [selectedMeal, setSelectedMeal] = useState<MealType>('breakfast');
   const [selectedFood, setSelectedFood] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(100);
@@ -35,6 +43,7 @@ export default function DietRecord() {
   const [foodSearchQuery, setFoodSearchQuery] = useState('');
   const [foodCategoryFilter, setFoodCategoryFilter] = useState<FoodCategory | 'all'>('all');
   const [foodInitialFilter, setFoodInitialFilter] = useState<string>('');
+  const [mergeAnimationTarget, setMergeAnimationTarget] = useState<string | null>(null);
 
   const handleFoodSearch = (keyword: string) => {
     if (keyword.startsWith('category:')) {
@@ -234,6 +243,50 @@ export default function DietRecord() {
     setQuantityError(null);
   };
 
+  const handleReuseHistoryItem = (item: DietRecordItem) => {
+    setMergeAnimationTarget(item.id);
+    
+    setTimeout(() => {
+      const newItem = {
+        ...item,
+        id: Date.now().toString(),
+      };
+
+      const existingRecord = getMealRecords(selectedMeal);
+
+      if (existingRecord) {
+        const updatedItems = [...existingRecord.items, newItem];
+        const newTotal = updatedItems.reduce(
+          (acc, i) => ({
+            calories: acc.calories + i.calories,
+            protein: acc.protein + i.protein,
+            fat: acc.fat + i.fat,
+            carbs: acc.carbs + i.carbs,
+          }),
+          { calories: 0, protein: 0, fat: 0, carbs: 0 }
+        );
+        existingRecord.items = updatedItems;
+        existingRecord.totalCalories = newTotal.calories;
+        existingRecord.totalProtein = newTotal.protein;
+        existingRecord.totalFat = newTotal.fat;
+        existingRecord.totalCarbs = newTotal.carbs;
+      } else {
+        addDietRecord({
+          userId: user?.id || '1',
+          recordDate: currentDate,
+          mealType: selectedMeal,
+          items: [newItem],
+          totalCalories: newItem.calories,
+          totalProtein: newItem.protein,
+          totalFat: newItem.fat,
+          totalCarbs: newItem.carbs,
+        });
+      }
+
+      setMergeAnimationTarget(null);
+    }, 500);
+  };
+
   const handleDeleteItem = (mealType: MealType, itemId: string) => {
     const record = getMealRecords(mealType);
     if (!record) return;
@@ -311,73 +364,50 @@ export default function DietRecord() {
         <div>
           <div className="flex justify-between items-center mb-4">
             <div className="text-gray-500">
-              {record ? `${record.items.length} 种食物 · ${record.totalCalories} kcal` : '暂无记录'}
+              {record ? `${record.items.filter(i => i.status !== 'voided').length} 种食物 · ${record.totalCalories} kcal` : '暂无记录'}
             </div>
-            <Button
-              type="primary"
-              icon={<Plus size={16} />}
-              onClick={() => {
-                setSelectedMeal(meal.value);
-                setAddModalVisible(true);
-              }}
-              className="bg-emerald-500 hover:bg-emerald-600"
-            >
-              添加食物
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                icon={<History size={16} />}
+                onClick={() => {
+                  setSelectedMeal(meal.value);
+                  setHistoryModalVisible(true);
+                }}
+              >
+                历史复用
+              </Button>
+              <Button
+                type="primary"
+                icon={<Plus size={16} />}
+                onClick={() => {
+                  setSelectedMeal(meal.value);
+                  setAddModalVisible(true);
+                }}
+                className="bg-emerald-500 hover:bg-emerald-600"
+              >
+                添加食物
+              </Button>
+            </div>
           </div>
 
-          {record && record.items.length > 0 ? (
-            <List
-              dataSource={record.items}
-              renderItem={(item) => (
-                <List.Item
-                  actions={[
-                    <Button
-                      key="delete"
-                      type="text"
-                      danger
-                      icon={<Trash2 size={16} />}
-                      onClick={() => handleDeleteItem(meal.value, item.id)}
-                    />,
-                  ]}
-                  className="border-b border-gray-100"
-                >
-                  <div className="flex items-center gap-3 w-full">
-                    <FoodImage
-                      src={optimizeImageUrl(item.foodImage || '', 'small')}
-                      alt={item.foodName}
-                      category={item.foodCategory}
-                      size="md"
-                    />
-                    <List.Item.Meta
-                      title={
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-gray-800">{item.foodName}</span>
-                          <span className="text-orange-600 font-semibold">{item.calories} kcal</span>
-                        </div>
-                      }
-                      description={
-                        <div className="flex items-center gap-4 text-sm text-gray-500">
-                          <span className="flex items-center gap-1">
-                            <span className="font-medium">
-                              {item.originalQuantity ?? item.quantity} {item.originalUnit ?? item.unit}
-                            </span>
-                            {item.originalUnit && item.originalUnit !== 'g' && (
-                              <span className="text-gray-400 text-xs">
-                                (= {item.baseWeightInGrams?.toFixed(1) ?? item.quantity}g)
-                              </span>
-                            )}
-                          </span>
-                          <span>蛋白质 {item.protein}g</span>
-                          <span>脂肪 {item.fat}g</span>
-                          <span>碳水 {item.carbs}g</span>
-                        </div>
-                      }
-                    />
-                  </div>
-                </List.Item>
-              )}
-            />
+          {record && record.items.filter(i => i.status !== 'voided').length > 0 ? (
+            <div className="space-y-3 group">
+              {record.items
+                .filter(item => item.status !== 'voided')
+                .map((item, index) => (
+                  <RecordItem
+                    key={item.id}
+                    item={item}
+                    mealType={meal.value}
+                    recordId={record.id}
+                    index={index}
+                    onUpdate={updateDietRecordItem}
+                    onDelete={deleteDietRecordItem}
+                    onVoid={voidDietRecordItem}
+                    getFoodById={getFoodById}
+                  />
+                ))}
+            </div>
           ) : (
             <div className="text-center py-12 text-gray-400">
               <Clock size={48} className="mx-auto mb-3 opacity-50" />
@@ -708,6 +738,14 @@ export default function DietRecord() {
           )}
         </div>
       </Modal>
+
+      <HistoryReuseModal
+        open={historyModalVisible}
+        onClose={() => setHistoryModalVisible(false)}
+        recentRecords={getRecent7DaysRecords()}
+        meals={mealList}
+        onReuseItem={handleReuseHistoryItem}
+      />
     </div>
   );
 }
