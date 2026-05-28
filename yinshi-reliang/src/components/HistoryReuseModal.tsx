@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
-import { X, Clock, Flame, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Modal, Button, Tag, message, Empty, Spin } from 'antd';
+import { useState, useRef } from 'react';
+import { X, Clock, Flame, ChevronLeft } from 'lucide-react';
+import { Modal, Button, message, Empty, Spin } from 'antd';
 import { DietRecord, Meal } from '@/types';
 import dayjs from 'dayjs';
 
@@ -82,14 +82,16 @@ export function HistoryReuseModal({
   const selectedMealData = selectedDateData?.records.find((r) => r.mealType === selectedMeal);
 
   const dateCirclePositions = [
-    { x: 50, y: 20 },
-    { x: 80, y: 35 },
-    { x: 80, y: 65 },
-    { x: 50, y: 80 },
-    { x: 20, y: 65 },
-    { x: 20, y: 35 },
-    { x: 50, y: 50 },
+    { x: 50, y: 8 },
+    { x: 85, y: 24 },
+    { x: 85, y: 56 },
+    { x: 50, y: 72 },
+    { x: 15, y: 56 },
+    { x: 15, y: 24 },
+    { x: 50, y: 40 },
   ];
+
+  const ringItems = recentRecords.slice(0, 7);
 
   return (
     <Modal
@@ -107,7 +109,7 @@ export function HistoryReuseModal({
         </div>
       }
     >
-      <div ref={modalRef} className="relative min-h-[500px]">
+      <div ref={modalRef} className="relative min-h-[520px]">
         {lightParticles.map((particle) => (
           <div
             key={particle.id}
@@ -121,8 +123,8 @@ export function HistoryReuseModal({
         ))}
 
         {!selectedDate && (
-          <div className="history-ring-container relative h-[450px]">
-            <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-20">
+          <div className="history-ring-container relative" style={{ height: '520px' }}>
+            <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-15" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stopColor="#10b981" />
@@ -132,9 +134,9 @@ export function HistoryReuseModal({
               </defs>
               <ellipse
                 cx="50%"
-                cy="50%"
-                rx="45%"
-                ry="45%"
+                cy="42%"
+                rx="38%"
+                ry="34%"
                 fill="none"
                 stroke="url(#ringGradient)"
                 strokeWidth="2"
@@ -142,50 +144,68 @@ export function HistoryReuseModal({
               />
             </svg>
 
-            {recentRecords.map((dayData, index) => {
+            {ringItems.map((dayData, index) => {
               const pos = dateCirclePositions[index];
               const hasRecords = dayData.records.length > 0;
+              const isCenter = index === 6;
               return (
                 <div
                   key={dayData.date}
-                  className={`absolute transform -translate-x-1/2 -translate-y-1/2 cursor-pointer transition-all duration-300 hover:scale-110 ${
+                  className={`history-ring-node absolute cursor-pointer transition-all duration-300 hover:scale-105 ${
                     hasRecords ? '' : 'opacity-40 pointer-events-none'
                   }`}
-                  style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+                  style={{
+                    left: `${pos.x}%`,
+                    top: `${pos.y}%`,
+                    width: isCenter ? '140px' : '120px',
+                    zIndex: isCenter ? 5 : 10,
+                    animationDelay: `${index * 0.08}s`,
+                  }}
                   onClick={() => hasRecords && setSelectedDate(dayData.date)}
                 >
                   <div
-                    className={`history-ring-item flex flex-col items-center p-4 rounded-2xl shadow-lg border-2 ${
+                    className={`history-ring-item flex flex-col items-center rounded-xl shadow-md border-2 ${
                       hasRecords
-                        ? 'bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-200 hover:border-emerald-400'
+                        ? 'bg-white border-emerald-200 hover:border-emerald-400 hover:shadow-lg'
                         : 'bg-gray-50 border-gray-200'
                     }`}
-                    style={{ animationDelay: `${index * 0.1}s` }}
+                    style={{ padding: isCenter ? '12px 8px' : '10px 6px' }}
                   >
-                    <span className="text-sm font-medium text-gray-500">
+                    <span className="text-xs font-medium text-gray-400 leading-tight whitespace-nowrap">
                       {getDayOfWeek(dayData.date)}
                     </span>
-                    <span className="text-lg font-bold text-gray-800 my-1">
+                    <span className={`font-bold text-gray-800 leading-tight whitespace-nowrap ${isCenter ? 'text-base mt-1' : 'text-sm mt-0.5'}`}>
                       {formatDate(dayData.date)}
                     </span>
-                    <div className="flex items-center gap-1">
-                      <Flame size={14} className="text-orange-500" />
-                      <span className="text-sm font-semibold text-orange-600">
-                        {dayData.totalCalories} kcal
+                    {hasRecords ? (
+                      <div className="flex items-center gap-0.5 mt-1">
+                        <Flame size={12} className="text-orange-500 flex-shrink-0" />
+                        <span className="text-xs font-semibold text-orange-600 whitespace-nowrap">
+                          {dayData.totalCalories}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-gray-300 mt-1">无记录</span>
+                    )}
+                    {hasRecords && (
+                      <span className="text-xs text-emerald-500 mt-0.5 whitespace-nowrap">
+                        {dayData.records.reduce((sum, r) => sum + r.items.filter(i => i.status !== 'voided').length, 0)} 条
                       </span>
-                    </div>
-                    <Tag color={hasRecords ? 'success' : 'default'} className="mt-2">
-                      {dayData.records.reduce((sum, r) => sum + r.items.filter(i => i.status !== 'voided').length, 0)} 条记录
-                    </Tag>
+                    )}
                   </div>
                 </div>
               );
             })}
 
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="text-center">
-                <p className="text-gray-400 text-sm">点击日期查看详情</p>
-                <p className="text-gray-300 text-xs mt-1">选择记录一键复用</p>
+            <div
+              className="absolute pointer-events-none text-center"
+              style={{ left: '50%', top: '42%', transform: 'translate(-50%, -50%)', zIndex: 1 }}
+            >
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-dashed border-emerald-200 flex items-center justify-center">
+                <div>
+                  <p className="text-emerald-500 text-xs font-medium leading-tight">近7日</p>
+                  <p className="text-emerald-400 text-xs leading-tight">记录</p>
+                </div>
               </div>
             </div>
           </div>
