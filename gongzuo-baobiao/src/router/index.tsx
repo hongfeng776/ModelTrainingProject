@@ -9,6 +9,8 @@ import DepartmentList from '@/pages/Department/DepartmentList';
 import StaffList from '@/pages/Department/StaffList';
 import TaskList from '@/pages/Task/TaskList';
 import TaskCreate from '@/pages/Task/TaskCreate';
+import TaskEdit from '@/pages/Task/TaskEdit';
+import TaskVersionHistory from '@/pages/Task/TaskVersionHistory';
 import TimesheetDaily from '@/pages/Timesheet/Daily';
 import TimesheetAudit from '@/pages/Timesheet/Audit';
 import WorkhourStatistics from '@/pages/Statistics/Workhour';
@@ -44,6 +46,8 @@ const router = createBrowserRouter([
       { path: 'department/staff', element: <StaffList /> },
       { path: 'task/list', element: <TaskList /> },
       { path: 'task/create', element: <TaskCreate /> },
+      { path: 'task/:id/edit', element: <TaskEdit /> },
+      { path: 'task/:id/versions', element: <TaskVersionHistory /> },
       { path: 'timesheet/daily', element: <TimesheetDaily /> },
       { path: 'timesheet/audit', element: <TimesheetAudit /> },
       { path: 'statistics/workhour', element: <WorkhourStatistics /> },

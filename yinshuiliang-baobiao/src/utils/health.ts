@@ -1,7 +1,8 @@
 import { IntakeRecord, DailyStats, HealthScore, HealthScoreFactor, HealthAnalysisData, HealthSuggestion, AnomalyRecord, HabitPattern } from '@/types';
-import { getHourFromDate, getWeekdayFromDate, formatDate } from './date';
+import { getHourFromDate, formatDate } from './date';
 import { APP_CONFIG, HEALTH_SCORE_LEVELS } from '@/constants/config';
 import { v4 as uuidv4 } from 'uuid';
+import { RecommendedIntakeDetail } from '@/types/health';
 
 export const calculateDailyStats = (records: IntakeRecord[], date: string, targetMl: number): DailyStats => {
   const dayRecords = records.filter(r => formatDate(r.intakeTime) === date);
@@ -303,6 +304,122 @@ export const calculateRecommendedDailyIntake = (
   }
 
   return Math.round(base / 100) * 100;
+};
+
+export const calculateRecommendedIntakeDetail = (
+  weight: number,
+  activityLevel: string,
+  climate: string,
+  gender?: string,
+  age?: number,
+  height?: number
+): RecommendedIntakeDetail => {
+  const baseIntake = weight * 30;
+
+  const activityMap: { [key: string]: { factor: number; label: string } } = {
+    sedentary: { factor: 1.0, label: '久坐不动' },
+    light: { factor: 1.1, label: '轻度活动' },
+    moderate: { factor: 1.2, label: '中度活动' },
+    active: { factor: 1.3, label: '高度活动' },
+    veryActive: { factor: 1.4, label: '极高活动' },
+  };
+
+  const climateMap: { [key: string]: { factor: number; label: string } } = {
+    cold: { factor: 0.9, label: '寒冷' },
+    moderate: { factor: 1.0, label: '温和' },
+    warm: { factor: 1.1, label: '温暖' },
+    hot: { factor: 1.2, label: '炎热' },
+  };
+
+  const activityInfo = activityMap[activityLevel] || { factor: 1.0, label: '中等' };
+  const climateInfo = climateMap[climate] || { factor: 1.0, label: '温和' };
+
+  const activityFactor = activityInfo.factor;
+  const climateFactor = climateInfo.factor;
+
+  let genderFactor = 1.0;
+  let genderLabel = '未指定';
+  if (gender === 'male') {
+    genderFactor = 1.05;
+    genderLabel = '男性';
+  } else if (gender === 'female') {
+    genderFactor = 0.95;
+    genderLabel = '女性';
+  }
+
+  let ageFactor = 1.0;
+  if (age !== undefined) {
+    if (age < 18) {
+      ageFactor = 0.85;
+    } else if (age >= 55) {
+      ageFactor = 0.9;
+    }
+  }
+
+  let bmiValue: number | undefined;
+  let bmiCategoryValue: string | undefined;
+  let bmiFactor = 1.0;
+  if (height !== undefined && weight > 0) {
+    bmiValue = parseFloat((weight / ((height / 100) ** 2)).toFixed(1));
+    if (bmiValue > 25) {
+      bmiCategoryValue = '偏胖';
+      bmiFactor = 1.05;
+    } else if (bmiValue >= 18.5) {
+      bmiCategoryValue = '正常';
+      bmiFactor = 1.0;
+    } else {
+      bmiCategoryValue = '偏瘦';
+      bmiFactor = 0.95;
+    }
+  }
+
+  const recommendedMl = Math.round(baseIntake * activityFactor * climateFactor * genderFactor * ageFactor * bmiFactor / 100) * 100;
+  const rangeMin = Math.round(recommendedMl * 0.85 / 100) * 100;
+  const rangeMax = Math.round(recommendedMl * 1.15 / 100) * 100;
+
+  return {
+    recommendedMl,
+    rangeMin,
+    rangeMax,
+    bmi: bmiValue,
+    bmiCategory: bmiCategoryValue,
+    baseIntake,
+    factors: {
+      weight: {
+        value: weight,
+        factor: 1.0,
+        description: `基础需水量 = ${weight}kg × 30ml/kg = ${baseIntake}ml`,
+      },
+      activity: {
+        value: activityInfo.label,
+        factor: activityFactor,
+        description: `${activityInfo.label}(×${activityFactor})：${activityFactor > 1 ? '运动量较大，需增加水分补充' : activityFactor < 1 ? '运动量较小，适当减少' : '标准活动量'}`,
+      },
+      climate: {
+        value: climateInfo.label,
+        factor: climateFactor,
+        description: `${climateInfo.label}气候(×${climateFactor})：${climateFactor > 1 ? '气温较高，出汗量增加' : climateFactor < 1 ? '气温较低，水分流失较慢' : '气温适中'}`,
+      },
+      gender: gender ? {
+        value: genderLabel,
+        factor: genderFactor,
+        description: `${genderLabel}(×${genderFactor})：基于性别差异的代谢率调整`,
+      } : undefined,
+      age: age !== undefined ? {
+        value: age,
+        factor: ageFactor,
+        description: `${age}岁(×${ageFactor})：${age < 18 ? '未成年人需水量相对较低' : age >= 55 ? '中老年需适当减少' : '成年人标准需水量'}`,
+      } : undefined,
+      bmi: bmiValue !== undefined ? {
+        value: bmiValue,
+        category: bmiCategoryValue || '未知',
+        factor: bmiFactor,
+        description: `BMI ${bmiValue}(${bmiCategoryValue})(×${bmiFactor})：${bmiCategoryValue === '偏胖' ? '体重偏重需增加代谢用水' : bmiCategoryValue === '偏瘦' ? '体重偏轻适当减少' : '体重正常，标准需水量'}`,
+      } : undefined,
+    },
+    formula: `${baseIntake}ml × ${activityFactor} × ${climateFactor} × ${genderFactor} × ${ageFactor} × ${bmiFactor} = ${recommendedMl}ml`,
+    standard: '依据中国居民膳食指南(2022)及WHO饮水建议，成人每日每公斤体重需水约30ml，结合活动量、气候、性别、年龄及BMI综合调整',
+  };
 };
 
 export const detectAnomalies = (records: IntakeRecord[]): AnomalyRecord[] => {

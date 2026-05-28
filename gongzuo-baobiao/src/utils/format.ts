@@ -79,3 +79,29 @@ export const getPriorityText = (priority: string) => {
   };
   return textMap[priority] || priority;
 };
+
+export const getTaskTypeText = (taskType: string) => {
+  const textMap: Record<string, string> = {
+    development: '开发任务',
+    design: '设计任务',
+    testing: '测试任务',
+    research: '调研任务',
+    meeting: '会议沟通',
+    training: '培训学习',
+    other: '其他任务',
+  };
+  return textMap[taskType] || taskType;
+};
+
+export const getTaskTypeColor = (taskType: string) => {
+  const colorMap: Record<string, string> = {
+    development: 'text-blue-600 bg-blue-50',
+    design: 'text-purple-600 bg-purple-50',
+    testing: 'text-green-600 bg-green-50',
+    research: 'text-yellow-600 bg-yellow-50',
+    meeting: 'text-indigo-600 bg-indigo-50',
+    training: 'text-pink-600 bg-pink-50',
+    other: 'text-gray-600 bg-gray-50',
+  };
+  return colorMap[taskType] || 'text-gray-600 bg-gray-50';
+};

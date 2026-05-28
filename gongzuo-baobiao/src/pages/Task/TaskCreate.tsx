@@ -1,15 +1,47 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save } from 'lucide-react';
-import { mockUsers } from '@/mock';
+import { useNavigate, Navigate } from 'react-router-dom';
+import { ArrowLeft, Save, AlertCircle } from 'lucide-react';
+import { mockUsers, mockProjects, taskTypeOptions, mockTasks, mockTaskVersions } from '@/mock';
+import useUserStore from '@/store/useUserStore';
+import { Task, TaskVersion, TaskType } from '@/types';
+import { formatDateTime } from '@/utils/format';
 
 const TaskCreate = () => {
   const navigate = useNavigate();
+  const { user, hasPermission } = useUserStore();
+  const [error, setError] = useState('');
+
+  const canCreateTask = hasPermission('task:create') || hasPermission('task:manage');
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!canCreateTask) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <AlertCircle className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+          <h2 className="text-xl font-medium text-gray-800 mb-2">无权限访问</h2>
+          <p className="text-gray-500">您没有创建任务的权限，请联系管理员</p>
+          <button
+            onClick={() => navigate('/task/list')}
+            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+          >
+            返回任务列表
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
+    projectId: '',
+    taskType: 'development' as TaskType,
     assigneeId: '',
-    priority: 'medium',
+    priority: 'medium' as Task['priority'],
     startDate: '',
     endDate: '',
     estimatedHours: '',
@@ -17,8 +49,62 @@ const TaskCreate = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+
+    if (formData.startDate && formData.endDate && formData.startDate > formData.endDate) {
+      setError('开始日期不能晚于截止日期');
+      return;
+    }
+
+    const newTaskId = Math.max(...mockTasks.map((t) => t.id)) + 1;
+    const now = formatDateTime(new Date());
+
+    const newTask: Task = {
+      id: newTaskId,
+      title: formData.title,
+      description: formData.description,
+      projectId: Number(formData.projectId),
+      taskType: formData.taskType,
+      assigneeId: Number(formData.assigneeId),
+      creatorId: user.id,
+      priority: formData.priority,
+      status: 'pending',
+      startDate: formData.startDate,
+      endDate: formData.endDate,
+      estimatedHours: Number(formData.estimatedHours) || 0,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    mockTasks.push(newTask);
+
+    const newVersionId = Math.max(...mockTaskVersions.map((v) => v.id), 0) + 1;
+    const newVersion: TaskVersion = {
+      id: newVersionId,
+      taskId: newTaskId,
+      version: 1,
+      title: newTask.title,
+      description: newTask.description,
+      projectId: newTask.projectId,
+      taskType: newTask.taskType,
+      assigneeId: newTask.assigneeId,
+      priority: newTask.priority,
+      startDate: newTask.startDate,
+      endDate: newTask.endDate,
+      estimatedHours: newTask.estimatedHours,
+      changedBy: user.id,
+      changedAt: now,
+      changeDescription: '创建任务',
+      changes: {},
+    };
+    mockTaskVersions.push(newVersion);
+
     navigate('/task/list');
   };
+
+  const activeProjects = mockProjects.filter((p) => p.status === 'active');
+  const activeUsers = mockUsers.filter((u) => u.status === 'active');
 
   return (
     <div className="space-y-6">
@@ -37,6 +123,12 @@ const TaskCreate = () => {
 
       <div className="bg-white rounded-xl shadow-sm p-6">
         <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
+          {error && (
+            <div className="p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm">
+              {error}
+            </div>
+          )}
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               任务名称 <span className="text-red-500">*</span>
@@ -65,6 +157,47 @@ const TaskCreate = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
+                所属项目 <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={formData.projectId}
+                onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                required
+              >
+                <option value="">请选择所属项目</option>
+                {activeProjects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                任务类型 <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={formData.taskType}
+                onChange={(e) =>
+                  setFormData({ ...formData, taskType: e.target.value as TaskType })
+                }
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                required
+              >
+                {taskTypeOptions.map((type) => (
+                  <option key={type.value} value={type.value}>
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 负责人 <span className="text-red-500">*</span>
               </label>
               <select
@@ -74,7 +207,7 @@ const TaskCreate = () => {
                 required
               >
                 <option value="">请选择负责人</option>
-                {mockUsers.map((user) => (
+                {activeUsers.map((user) => (
                   <option key={user.id} value={user.id}>
                     {user.realName}
                   </option>
@@ -88,7 +221,12 @@ const TaskCreate = () => {
               </label>
               <select
                 value={formData.priority}
-                onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    priority: e.target.value as Task['priority'],
+                  })
+                }
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 required
               >

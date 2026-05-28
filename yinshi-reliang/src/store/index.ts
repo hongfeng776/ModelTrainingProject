@@ -9,6 +9,7 @@ import {
   mockWeeklyStats,
 } from '@/data/mockData';
 import { officialFoods, searchOfficialFoods, getFoodsByCategory as getOfficialFoodsByCategory } from '@/data/officialFoods';
+import { fuzzySearchFoods, getSearchSuggestions, getHotSearches, getSearchHistory, addToSearchHistory, clearSearchHistory, removeFromSearchHistory } from '@/utils/search';
 import { calculateBMR, calculateTDEE, calculateNutrientGoals, calculateBMI } from '@/utils/calculator';
 import {
   uploadToCloud,
@@ -162,6 +163,12 @@ interface AppState {
   addCustomFood: (food: Omit<Food, 'id' | 'isCustom' | 'isOfficial' | 'userId'>) => void;
   deleteCustomFood: (foodId: string) => void;
   searchFoods: (keyword: string, category?: FoodCategory) => Food[];
+  getSearchSuggestions: (keyword: string, limit?: number) => { value: string; label: string; category: string; isOfficial: boolean }[];
+  getHotSearches: () => string[];
+  getSearchHistory: () => string[];
+  addToSearchHistory: (keyword: string) => void;
+  removeFromSearchHistory: (keyword: string) => void;
+  clearSearchHistory: () => void;
   getFoodsByCategory: (category: FoodCategory, includeCustom?: boolean) => Food[];
   getFoodById: (foodId: string) => Food | undefined;
   toggleRecipeFavorite: (recipeId: string) => void;
@@ -412,13 +419,31 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!keyword.trim()) {
       return results;
     }
-    const lowerKeyword = keyword.toLowerCase().trim();
-    return results.filter(
-      (f) =>
-        f.name.toLowerCase().includes(lowerKeyword) ||
-        f.pinyin?.toLowerCase().includes(lowerKeyword) ||
-        f.alias?.some((a) => a.toLowerCase().includes(lowerKeyword))
-    );
+    return fuzzySearchFoods(results, keyword);
+  },
+
+  getSearchSuggestions: (keyword, limit = 10) => {
+    return getSearchSuggestions(get().foods, keyword, limit);
+  },
+
+  getHotSearches: () => {
+    return getHotSearches();
+  },
+
+  getSearchHistory: () => {
+    return getSearchHistory();
+  },
+
+  addToSearchHistory: (keyword) => {
+    addToSearchHistory(keyword);
+  },
+
+  removeFromSearchHistory: (keyword) => {
+    removeFromSearchHistory(keyword);
+  },
+
+  clearSearchHistory: () => {
+    clearSearchHistory();
   },
 
   getFoodsByCategory: (category, includeCustom = true) => {

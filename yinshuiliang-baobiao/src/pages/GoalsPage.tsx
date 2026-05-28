@@ -1,13 +1,14 @@
 import { useState, useMemo } from 'react';
-import { Target, Plus, Edit2, Trash2, Check, Clock, Calendar, Droplets, ChevronDown, ChevronUp, Settings, Sliders, X, Save } from 'lucide-react';
+import { Target, Plus, Edit2, Trash2, Check, Clock, Calendar, Droplets, ChevronDown, ChevronUp, Settings, Sliders, X, Save, Sparkles, Info, ArrowRight, Activity, Thermometer, User, Heart } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useIntakeStore } from '@/store';
-import { calculateRecommendedDailyIntake } from '@/utils/health';
+import { calculateRecommendedDailyIntake, calculateRecommendedIntakeDetail } from '@/utils/health';
 import { useUserStore } from '@/store';
-import { DEFAULT_PERIOD_SLOTS, DEFAULT_WEEKLY_DAILY_TARGETS, WEEKDAYS, CUSTOM_PERIOD_CONFIG } from '@/constants/config';
+import { DEFAULT_PERIOD_SLOTS, DEFAULT_WEEKLY_DAILY_TARGETS, WEEKDAYS, CUSTOM_PERIOD_CONFIG, DEFAULT_HOURLY_DISTRIBUTION } from '@/constants/config';
 import { PeriodSlot, PeriodSlotKey, DailyGoalOverride, WaterGoal } from '@/types';
+import { RecommendedIntakeDetail } from '@/types/health';
 
 export const GoalsPage = () => {
   const { goals, setActiveGoal, addGoal, updateGoal, deleteGoal } = useIntakeStore();
@@ -17,6 +18,7 @@ export const GoalsPage = () => {
   const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'basic' | 'weekly' | 'periods'>('basic');
   const [editingPeriodKey, setEditingPeriodKey] = useState<string | null>(null);
+  const [showRecommendDetail, setShowRecommendDetail] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     dailyTargetMl: 2000,
@@ -37,6 +39,44 @@ export const GoalsPage = () => {
     user?.profile?.age,
     user?.profile?.height
   );
+
+  const recommendedDetail = useMemo<RecommendedIntakeDetail>(() => {
+    return calculateRecommendedIntakeDetail(
+      user?.profile?.weight || 65,
+      user?.profile?.activityLevel || 'moderate',
+      user?.profile?.climate || 'moderate',
+      user?.profile?.gender,
+      user?.profile?.age,
+      user?.profile?.height
+    );
+  }, [user?.profile?.weight, user?.profile?.activityLevel, user?.profile?.climate, user?.profile?.gender, user?.profile?.age, user?.profile?.height]);
+
+  const handleApplyRecommendation = () => {
+    const ratios: Record<PeriodSlotKey, number> = {
+      morning: 0.2,
+      forenoon: 0.25,
+      afternoon: 0.3,
+      evening: 0.25,
+    };
+    const slots = DEFAULT_PERIOD_SLOTS.map(s => ({
+      ...s,
+      targetMl: Math.round(recommendedDetail.recommendedMl * ratios[s.key] / 50) * 50,
+    }));
+    
+    addGoal({
+      name: '系统推荐目标',
+      description: `基于个人资料自动推荐 (${user?.profile?.weight || 65}kg, ${recommendedDetail.factors.activity?.value || '中等'}活动)`,
+      dailyTargetMl: recommendedDetail.recommendedMl,
+      weeklyTargetMl: recommendedDetail.recommendedMl * 7,
+      periodSlots: slots,
+      hourlyDistribution: DEFAULT_HOURLY_DISTRIBUTION,
+      isActive: goals.length === 0,
+      startDate: new Date(),
+      goalType: 'fixed',
+      weeklyDailyTargets: DEFAULT_WEEKLY_DAILY_TARGETS.map(t => ({ ...t, targetMl: recommendedDetail.recommendedMl })),
+      allowCustomPeriods: false,
+    });
+  };
 
   const periodTotalMl = useMemo(() => {
     return formData.periodSlots.reduce((sum, s) => sum + s.targetMl, 0);
@@ -277,20 +317,187 @@ export const GoalsPage = () => {
         </Button>
       </div>
 
-      <Card className="p-6 bg-gradient-to-r from-primary-50 to-cyan-50 border-primary-100">
-        <div className="flex items-start gap-4">
-          <div className="w-14 h-14 rounded-xl gradient-primary flex items-center justify-center flex-shrink-0">
-            <Target className="w-7 h-7 text-white" />
+      <Card className="overflow-hidden">
+        <div className="bg-gradient-to-r from-primary-500 to-cyan-500 p-6 text-white">
+          <div className="flex items-start gap-4">
+            <div className="w-14 h-14 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center flex-shrink-0">
+              <Sparkles className="w-7 h-7 text-white" />
+            </div>
+            <div className="flex-1">
+              <h3 className="text-lg font-semibold">智能推荐饮水量</h3>
+              <p className="text-white/80 mt-1">基于您的身体数据，自动计算最优饮水量</p>
+            </div>
           </div>
-          <div className="flex-1">
-            <h3 className="text-lg font-semibold text-gray-900">推荐饮水量</h3>
-            <p className="text-gray-600 mt-1">
-              根据您的个人资料，系统推荐您每日饮水 <span className="font-bold text-primary-600">{recommendedIntake}ml</span>
-            </p>
-            <p className="text-sm text-gray-500 mt-2">
-              计算依据：体重 {user?.profile?.weight || 65}kg · 活动水平 {user?.profile?.activityLevel || '中等'} · 气候 {user?.profile?.climate || '温和'}
-            </p>
+          <div className="mt-4 flex items-end gap-2">
+            <span className="text-5xl font-bold">{recommendedDetail.recommendedMl}</span>
+            <span className="text-lg text-white/80 mb-1">ml/日</span>
           </div>
+          <div className="mt-2 flex items-center gap-2 text-white/70 text-sm">
+            <span>推荐范围：{recommendedDetail.rangeMin}ml - {recommendedDetail.rangeMax}ml</span>
+          </div>
+        </div>
+
+        <div className="p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => setShowRecommendDetail(!showRecommendDetail)}
+              className="flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700 transition-colors"
+            >
+              <Info className="w-4 h-4" />
+              <span>查看计算详情</span>
+              {showRecommendDetail ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+            <Button
+              onClick={handleApplyRecommendation}
+              size="sm"
+              className="gap-1.5"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              一键应用推荐
+            </Button>
+          </div>
+
+          {showRecommendDetail && (
+            <div className="space-y-3 animate-fade-in">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="p-3 bg-blue-50 rounded-xl">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <User className="w-3.5 h-3.5 text-blue-500" />
+                    <span className="text-xs font-medium text-blue-700">体重</span>
+                  </div>
+                  <p className="text-lg font-bold text-blue-900">{user?.profile?.weight || 65}<span className="text-xs font-normal text-blue-600 ml-0.5">kg</span></p>
+                  <p className="text-xs text-blue-600 mt-0.5">{recommendedDetail.factors.weight.description}</p>
+                </div>
+                <div className="p-3 bg-orange-50 rounded-xl">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <Activity className="w-3.5 h-3.5 text-orange-500" />
+                    <span className="text-xs font-medium text-orange-700">活动量</span>
+                  </div>
+                  <p className="text-lg font-bold text-orange-900">{recommendedDetail.factors.activity?.value || '中等'}</p>
+                  <p className="text-xs text-orange-600 mt-0.5">系数 ×{recommendedDetail.factors.activity?.factor}</p>
+                </div>
+                <div className="p-3 bg-amber-50 rounded-xl">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <Thermometer className="w-3.5 h-3.5 text-amber-500" />
+                    <span className="text-xs font-medium text-amber-700">气候</span>
+                  </div>
+                  <p className="text-lg font-bold text-amber-900">{recommendedDetail.factors.climate?.value || '温和'}</p>
+                  <p className="text-xs text-amber-600 mt-0.5">系数 ×{recommendedDetail.factors.climate?.factor}</p>
+                </div>
+                {recommendedDetail.factors.gender && (
+                  <div className="p-3 bg-purple-50 rounded-xl">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <User className="w-3.5 h-3.5 text-purple-500" />
+                      <span className="text-xs font-medium text-purple-700">性别</span>
+                    </div>
+                    <p className="text-lg font-bold text-purple-900">{recommendedDetail.factors.gender.value}</p>
+                    <p className="text-xs text-purple-600 mt-0.5">系数 ×{recommendedDetail.factors.gender.factor}</p>
+                  </div>
+                )}
+                {recommendedDetail.factors.age && (
+                  <div className="p-3 bg-green-50 rounded-xl">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <Heart className="w-3.5 h-3.5 text-green-500" />
+                      <span className="text-xs font-medium text-green-700">年龄</span>
+                    </div>
+                    <p className="text-lg font-bold text-green-900">{recommendedDetail.factors.age.value}<span className="text-xs font-normal text-green-600 ml-0.5">岁</span></p>
+                    <p className="text-xs text-green-600 mt-0.5">系数 ×{recommendedDetail.factors.age.factor}</p>
+                  </div>
+                )}
+                {recommendedDetail.factors.bmi && (
+                  <div className="p-3 bg-rose-50 rounded-xl">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <Target className="w-3.5 h-3.5 text-rose-500" />
+                      <span className="text-xs font-medium text-rose-700">BMI</span>
+                    </div>
+                    <p className="text-lg font-bold text-rose-900">{recommendedDetail.factors.bmi.value}<span className="text-xs font-normal text-rose-600 ml-0.5">({recommendedDetail.factors.bmi.category})</span></p>
+                    <p className="text-xs text-rose-600 mt-0.5">系数 ×{recommendedDetail.factors.bmi.factor}</p>
+                  </div>
+                )}
+              </div>
+
+              {recommendedDetail.bmi && (
+                <div className="p-3 bg-gray-50 rounded-xl">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-medium text-gray-600">BMI 指数</span>
+                    <span className={`text-xs font-medium ${
+                      recommendedDetail.bmiCategory === '正常' ? 'text-success-600' :
+                      recommendedDetail.bmiCategory === '偏胖' ? 'text-warning-600' : 'text-info-600'
+                    }`}>{recommendedDetail.bmi} - {recommendedDetail.bmiCategory}</span>
+                  </div>
+                  <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        recommendedDetail.bmiCategory === '正常' ? 'bg-success-500' :
+                        recommendedDetail.bmiCategory === '偏胖' ? 'bg-warning-500' : 'bg-info-500'
+                      }`}
+                      style={{ width: `${Math.min(Math.max((recommendedDetail.bmi / 35) * 100, 5), 100)}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between mt-1 text-xs text-gray-400">
+                    <span>偏瘦 &lt;18.5</span>
+                    <span>正常 18.5-25</span>
+                    <span>偏胖 &gt;25</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="p-3 bg-primary-50 rounded-xl border border-primary-100">
+                <h5 className="text-xs font-semibold text-primary-800 mb-1.5">计算公式</h5>
+                <p className="text-xs text-primary-700 font-mono">{recommendedDetail.formula}</p>
+              </div>
+
+              <div className="p-3 bg-gray-50 rounded-xl">
+                <h5 className="text-xs font-semibold text-gray-700 mb-1">参考标准</h5>
+                <p className="text-xs text-gray-500 leading-relaxed">{recommendedDetail.standard}</p>
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleApplyRecommendation}
+                  className="gap-1.5"
+                >
+                  <ArrowRight className="w-3.5 h-3.5" />
+                  应用为每日目标
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setEditingGoal(null);
+                    const ratios: Record<PeriodSlotKey, number> = {
+                      morning: 0.2,
+                      forenoon: 0.25,
+                      afternoon: 0.3,
+                      evening: 0.25,
+                    };
+                    setFormData({
+                      name: '系统推荐目标',
+                      dailyTargetMl: recommendedDetail.recommendedMl,
+                      weeklyTargetMl: recommendedDetail.recommendedMl * 7,
+                      periodSlots: DEFAULT_PERIOD_SLOTS.map(s => ({
+                        ...s,
+                        targetMl: Math.round(recommendedDetail.recommendedMl * ratios[s.key] / 50) * 50,
+                      })),
+                      hourlyDistribution: DEFAULT_HOURLY_DISTRIBUTION,
+                      description: `基于个人资料自动推荐`,
+                      goalType: 'fixed',
+                      weeklyDailyTargets: DEFAULT_WEEKLY_DAILY_TARGETS.map(t => ({ ...t, targetMl: recommendedDetail.recommendedMl })),
+                      allowCustomPeriods: false,
+                    });
+                    setActiveTab('basic');
+                    setShowModal(true);
+                  }}
+                  className="gap-1.5"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                  自定义修改后应用
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </Card>
 

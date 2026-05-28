@@ -46,6 +46,8 @@ export interface DietRecordItem {
   id: string;
   foodId: string;
   foodName: string;
+  foodCategory?: string;
+  foodImage?: string;
   quantity: number;
   unit: string;
   calories: number;

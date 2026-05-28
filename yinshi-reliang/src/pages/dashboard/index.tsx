@@ -64,6 +64,8 @@ export default function Dashboard() {
       id: Date.now().toString(),
       foodId: food.id,
       foodName: food.name,
+      foodCategory: food.category,
+      foodImage: food.image,
       quantity,
       unit: food.unit,
       calories: Math.round(food.calories * multiplier),

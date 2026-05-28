@@ -83,10 +83,44 @@ export interface Department {
   children?: Department[];
 }
 
+export interface Project {
+  id: number;
+  name: string;
+  description: string;
+  managerId: number;
+  status: 'active' | 'completed' | 'suspended';
+  startDate: string;
+  endDate: string;
+  createdAt: string;
+}
+
+export type TaskType = 'development' | 'design' | 'testing' | 'research' | 'meeting' | 'training' | 'other';
+
+export interface TaskVersion {
+  id: number;
+  taskId: number;
+  version: number;
+  title: string;
+  description: string;
+  projectId: number;
+  taskType: TaskType;
+  assigneeId: number;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  startDate: string;
+  endDate: string;
+  estimatedHours: number;
+  changedBy: number;
+  changedAt: string;
+  changeDescription: string;
+  changes: Record<string, { old: unknown; new: unknown }>;
+}
+
 export interface Task {
   id: number;
   title: string;
   description: string;
+  projectId: number;
+  taskType: TaskType;
   assigneeId: number;
   creatorId: number;
   priority: 'low' | 'medium' | 'high' | 'urgent';
@@ -95,7 +129,9 @@ export interface Task {
   endDate: string;
   estimatedHours: number;
   actualHours?: number;
+  version: number;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface Timesheet {

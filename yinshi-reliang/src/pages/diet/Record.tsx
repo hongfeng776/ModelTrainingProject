@@ -5,6 +5,8 @@ import { Card, Button, Tabs, List, Tag, Modal, Select, InputNumber, message, Dat
 import { useAppStore } from '@/store';
 import { MEAL_TYPES, MealType, FOOD_CATEGORIES, FoodCategory, FOOD_CATEGORY_META } from '@/types';
 import { FoodImage, optimizeImageUrl } from '@/components/FoodImage';
+import { FoodSearch } from '@/components/FoodSearch';
+import { quickFilterByInitial } from '@/utils/search';
 import dayjs from 'dayjs';
 
 const { Option } = Select;
@@ -29,14 +31,37 @@ export default function DietRecord() {
   const [quantity, setQuantity] = useState<number>(100);
   const [foodSearchQuery, setFoodSearchQuery] = useState('');
   const [foodCategoryFilter, setFoodCategoryFilter] = useState<FoodCategory | 'all'>('all');
+  const [foodInitialFilter, setFoodInitialFilter] = useState<string>('');
+
+  const handleFoodSearch = (keyword: string) => {
+    if (keyword.startsWith('category:')) {
+      const category = keyword.replace('category:', '') as FoodCategory;
+      setFoodCategoryFilter(category);
+      setFoodSearchQuery('');
+      setFoodInitialFilter('');
+    } else if (keyword.startsWith('initial:')) {
+      const initial = keyword.replace('initial:', '');
+      setFoodInitialFilter(initial);
+      setFoodSearchQuery('');
+      setFoodCategoryFilter('all');
+    } else {
+      setFoodSearchQuery(keyword);
+      setFoodInitialFilter('');
+    }
+  };
 
   const filteredFoodOptions = useMemo(() => {
-    const results = searchFoods(
+    let results = searchFoods(
       foodSearchQuery,
       foodCategoryFilter === 'all' ? undefined : foodCategoryFilter
     );
+    
+    if (foodInitialFilter && foodInitialFilter !== '#') {
+      results = quickFilterByInitial(results, foodInitialFilter);
+    }
+    
     return results.slice(0, 100);
-  }, [foodSearchQuery, foodCategoryFilter, searchFoods]);
+  }, [foodSearchQuery, foodCategoryFilter, foodInitialFilter, searchFoods]);
 
   const selectedFoodData = useMemo(() => {
     return selectedFood ? getFoodById(selectedFood) : undefined;
@@ -58,6 +83,8 @@ export default function DietRecord() {
       id: Date.now().toString(),
       foodId: food.id,
       foodName: food.name,
+      foodCategory: food.category,
+      foodImage: food.image,
       quantity,
       unit: food.unit,
       calories: Math.round(food.calories * multiplier),
@@ -212,24 +239,32 @@ export default function DietRecord() {
                   ]}
                   className="border-b border-gray-100"
                 >
-                  <List.Item.Meta
-                    title={
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium text-gray-800">{item.foodName}</span>
-                        <span className="text-orange-600 font-semibold">{item.calories} kcal</span>
-                      </div>
-                    }
-                    description={
-                      <div className="flex items-center gap-4 text-sm text-gray-500">
-                        <span>
-                          {item.quantity} {item.unit}
-                        </span>
-                        <span>蛋白质 {item.protein}g</span>
-                        <span>脂肪 {item.fat}g</span>
-                        <span>碳水 {item.carbs}g</span>
-                      </div>
-                    }
-                  />
+                  <div className="flex items-center gap-3 w-full">
+                    <FoodImage
+                      src={optimizeImageUrl(item.foodImage || '', 'small')}
+                      alt={item.foodName}
+                      category={item.foodCategory}
+                      size="md"
+                    />
+                    <List.Item.Meta
+                      title={
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-gray-800">{item.foodName}</span>
+                          <span className="text-orange-600 font-semibold">{item.calories} kcal</span>
+                        </div>
+                      }
+                      description={
+                        <div className="flex items-center gap-4 text-sm text-gray-500">
+                          <span>
+                            {item.quantity} {item.unit}
+                          </span>
+                          <span>蛋白质 {item.protein}g</span>
+                          <span>脂肪 {item.fat}g</span>
+                          <span>碳水 {item.carbs}g</span>
+                        </div>
+                      }
+                    />
+                  </div>
                 </List.Item>
               )}
             />
@@ -307,6 +342,8 @@ export default function DietRecord() {
           setAddModalVisible(false);
           setFoodSearchQuery('');
           setFoodCategoryFilter('all');
+          setFoodInitialFilter('');
+          setSelectedFood('');
         }}
         onOk={handleAddFood}
         okText="添加"
@@ -317,13 +354,16 @@ export default function DietRecord() {
         <div className="space-y-4 mt-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">搜索食物</label>
-            <Input
-              size="large"
-              placeholder="输入食物名称、拼音或别名..."
+            <FoodSearch
               value={foodSearchQuery}
-              onChange={(e) => setFoodSearchQuery(e.target.value)}
-              prefix={<Search size={18} className="text-gray-400" />}
-              allowClear
+              onChange={setFoodSearchQuery}
+              onSearch={handleFoodSearch}
+              placeholder="搜索名称、拼音或首字母（如dm找大米）..."
+              showSuggestions={true}
+              showHistory={true}
+              showHot={true}
+              showCategories={true}
+              size="large"
             />
           </div>
 
@@ -332,7 +372,10 @@ export default function DietRecord() {
             <div className="flex flex-wrap gap-2">
               <Tag.CheckableTag
                 checked={foodCategoryFilter === 'all'}
-                onChange={() => setFoodCategoryFilter('all')}
+                onChange={() => {
+                  setFoodCategoryFilter('all');
+                  setFoodInitialFilter('');
+                }}
                 className="px-3 py-1 cursor-pointer"
               >
                 全部
@@ -341,7 +384,10 @@ export default function DietRecord() {
                 <Tag.CheckableTag
                   key={cat}
                   checked={foodCategoryFilter === cat}
-                  onChange={() => setFoodCategoryFilter(cat)}
+                  onChange={() => {
+                    setFoodCategoryFilter(cat);
+                    setFoodInitialFilter('');
+                  }}
                   className="px-3 py-1 cursor-pointer"
                   style={{
                     backgroundColor: foodCategoryFilter === cat 
@@ -353,17 +399,41 @@ export default function DietRecord() {
                       : undefined,
                   }}
                 >
-                  {cat}
+                  <span className="flex items-center gap-1">
+                    <span style={{ color: FOOD_CATEGORY_META[cat]?.color }}>
+                      {FOOD_CATEGORY_META[cat]?.icon}
+                    </span>
+                    {cat}
+                  </span>
                 </Tag.CheckableTag>
               ))}
             </div>
           </div>
 
+          {foodInitialFilter && (
+            <div className="p-3 bg-blue-50 rounded-lg border border-blue-100">
+              <div className="text-sm text-blue-700 flex items-center justify-between">
+                <span>按拼音首字母筛选: <strong>{foodInitialFilter}</strong></span>
+                <Button 
+                  type="text" 
+                  size="small" 
+                  onClick={() => setFoodInitialFilter('')}
+                  className="text-blue-600 h-auto p-0"
+                >
+                  清除筛选
+                </Button>
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               选择食物 
               <span className="text-gray-400 font-normal ml-2">
-                (显示前 {filteredFoodOptions.length} 条结果)
+                (显示前 {filteredFoodOptions.length} 条结果
+                {foodSearchQuery && ` · 搜索: "${foodSearchQuery}"`}
+                {foodCategoryFilter !== 'all' && ` · 分类: ${foodCategoryFilter}`}
+                )
               </span>
             </label>
             <Select

@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { Search, Plus, Trash2, Database, Crown } from 'lucide-react';
-import { Card, Input, Select, Tag, Modal, Form, InputNumber, Button, message, Table, Popconfirm, Statistic, Row, Col } from 'antd';
+import { useState, useMemo } from 'react';
+import { Plus, Trash2, Database, Crown } from 'lucide-react';
+import { Card, Select, Tag, Modal, Form, InputNumber, Input, Button, message, Table, Popconfirm, Statistic, Row, Col } from 'antd';
 import { useAppStore } from '@/store';
 import { FOOD_CATEGORIES, FOOD_CATEGORY_META, Food, FoodCategory } from '@/types';
 import { FoodImage, optimizeImageUrl } from '@/components/FoodImage';
+import { FoodSearch } from '@/components/FoodSearch';
+import { quickFilterByInitial } from '@/utils/search';
 
 const { Option } = Select;
 
@@ -22,15 +24,48 @@ export default function FoodDatabase() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [dataSource, setDataSource] = useState<'all' | 'official' | 'custom'>('all');
+  const [initialFilter, setInitialFilter] = useState<string>('');
   const [addModalVisible, setAddModalVisible] = useState(false);
   const [form] = Form.useForm();
 
-  const filteredFoods = searchFoods(searchQuery, selectedCategory === 'all' ? undefined : selectedCategory as FoodCategory)
-    .filter((food) => {
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const cat of FOOD_CATEGORIES) {
+      counts[cat] = foods.filter(f => f.category === cat).length;
+    }
+    return counts;
+  }, [foods]);
+
+  const handleSearch = (keyword: string) => {
+    if (keyword.startsWith('category:')) {
+      const category = keyword.replace('category:', '');
+      setSelectedCategory(category);
+      setSearchQuery('');
+      setInitialFilter('');
+    } else if (keyword.startsWith('initial:')) {
+      const initial = keyword.replace('initial:', '');
+      setInitialFilter(initial);
+      setSearchQuery('');
+      setSelectedCategory('all');
+    } else {
+      setSearchQuery(keyword);
+      setInitialFilter('');
+    }
+  };
+
+  const filteredFoods = useMemo(() => {
+    let results = searchFoods(searchQuery, selectedCategory === 'all' ? undefined : selectedCategory as FoodCategory);
+    
+    if (initialFilter && initialFilter !== '#') {
+      results = quickFilterByInitial(results, initialFilter);
+    }
+    
+    return results.filter((food) => {
       if (dataSource === 'official') return food.isOfficial;
       if (dataSource === 'custom') return food.isCustom;
       return true;
     });
+  }, [searchQuery, selectedCategory, dataSource, initialFilter, searchFoods]);
 
   const handleAddCustomFood = (values: any) => {
     addCustomFood({
@@ -225,15 +260,17 @@ export default function FoodDatabase() {
 
       <Card className="border-0 shadow-md">
         <div className="flex flex-col md:flex-row gap-4 mb-6">
-          <div className="flex-1 relative">
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <Input
-              size="large"
-              placeholder="搜索食物名称、拼音或别名..."
+          <div className="flex-1">
+            <FoodSearch
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-              allowClear
+              onChange={setSearchQuery}
+              onSearch={handleSearch}
+              placeholder="搜索食物名称、拼音或首字母（如dm找大米）..."
+              showSuggestions={true}
+              showHistory={true}
+              showHot={true}
+              showCategories={true}
+              size="large"
             />
           </div>
           <Select
@@ -245,7 +282,7 @@ export default function FoodDatabase() {
             <Option value="all">全部分类</Option>
             {FOOD_CATEGORIES.map((cat) => (
               <Option key={cat} value={cat}>
-                {cat}
+                {cat} ({categoryCounts[cat]})
               </Option>
             ))}
           </Select>
@@ -261,30 +298,61 @@ export default function FoodDatabase() {
           </Select>
         </div>
 
-        <div className="flex flex-wrap gap-2 mb-6">
-          <Tag.CheckableTag
-            checked={selectedCategory === 'all'}
-            onChange={() => setSelectedCategory('all')}
-            className="px-4 py-1.5 cursor-pointer"
-          >
-            全部
-          </Tag.CheckableTag>
-          {FOOD_CATEGORIES.map((cat) => (
+        <div className="mb-6">
+          <div className="text-xs text-gray-500 mb-2">分类筛选</div>
+          <div className="flex flex-wrap gap-2">
             <Tag.CheckableTag
-              key={cat}
-              checked={selectedCategory === cat}
-              onChange={() => setSelectedCategory(cat)}
-              className="px-4 py-1.5 cursor-pointer"
-              style={{
-                backgroundColor: selectedCategory === cat ? getCategoryColor(cat) + '20' : undefined,
-                borderColor: getCategoryColor(cat),
-                color: selectedCategory === cat ? getCategoryColor(cat) : undefined,
+              checked={selectedCategory === 'all'}
+              onChange={() => {
+                setSelectedCategory('all');
+                setInitialFilter('');
               }}
+              className="px-4 py-1.5 cursor-pointer"
             >
-              {cat}
+              全部 ({foods.length})
             </Tag.CheckableTag>
-          ))}
+            {FOOD_CATEGORIES.map((cat) => (
+              <Tag.CheckableTag
+                key={cat}
+                checked={selectedCategory === cat}
+                onChange={() => {
+                  setSelectedCategory(cat);
+                  setInitialFilter('');
+                }}
+                className="px-4 py-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: selectedCategory === cat ? getCategoryColor(cat) + '20' : undefined,
+                  borderColor: getCategoryColor(cat),
+                  color: selectedCategory === cat ? getCategoryColor(cat) : undefined,
+                }}
+              >
+                <span className="flex items-center gap-1">
+                  <span style={{ color: getCategoryColor(cat) }}>
+                    {FOOD_CATEGORY_META[cat]?.icon}
+                  </span>
+                  {cat}
+                  <span className="text-gray-400">({categoryCounts[cat]})</span>
+                </span>
+              </Tag.CheckableTag>
+            ))}
+          </div>
         </div>
+
+        {initialFilter && (
+          <div className="mb-4 p-3 bg-blue-50 rounded-lg border border-blue-100">
+            <div className="text-sm text-blue-700 flex items-center justify-between">
+              <span>按拼音首字母筛选: <strong>{initialFilter}</strong></span>
+              <Button 
+                type="text" 
+                size="small" 
+                onClick={() => setInitialFilter('')}
+                className="text-blue-600 h-auto p-0"
+              >
+                清除筛选
+              </Button>
+            </div>
+          </div>
+        )}
 
         <div className="text-sm text-gray-500 mb-4">
           显示 {filteredFoods.length} 条结果

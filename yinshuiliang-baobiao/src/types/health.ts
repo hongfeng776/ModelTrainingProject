@@ -87,3 +87,22 @@ export interface HabitPattern {
     difference: number;
   };
 }
+
+export interface RecommendedIntakeDetail {
+  recommendedMl: number;
+  rangeMin: number;
+  rangeMax: number;
+  bmi?: number;
+  bmiCategory?: string;
+  baseIntake: number;
+  factors: {
+    weight: { value: number; factor: number; description: string };
+    activity?: { value: string; factor: number; description: string };
+    climate?: { value: string; factor: number; description: string };
+    gender?: { value: string; factor: number; description: string };
+    age?: { value: number; factor: number; description: string };
+    bmi?: { value: number; category: string; factor: number; description: string };
+  };
+  formula: string;
+  standard: string;
+}
