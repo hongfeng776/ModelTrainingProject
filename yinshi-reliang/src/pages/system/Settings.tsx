@@ -1,11 +1,12 @@
 import { Bell, Moon, Globe, Database, Shield, User, Save } from 'lucide-react';
-import { Card, Switch, Button, Select, Input, message, Tabs, Slider, Radio } from 'antd';
+import { Card, Switch, Button, Select, Input, message, Tabs, Slider, Radio, Tag } from 'antd';
 import { useAppStore } from '@/store';
 
 const { Option } = Select;
 
 export default function SystemSettings() {
-  const { user, updateUser, settings, updateSettings } = useAppStore();
+  const { user, updateUser, settings, updateSettings, getMeals } = useAppStore();
+  const mealList = getMeals();
 
   const handleSave = () => {
     message.success('设置已保存');
@@ -142,86 +143,47 @@ export default function SystemSettings() {
             <h3 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
               <Bell size={18} className="text-emerald-500" />
               用餐提醒
+              <Tag color="blue" className="font-normal">
+                总开关
+                <Switch
+                  checked={settings.notifications.mealReminder}
+                  onChange={(checked) =>
+                    updateSettings({
+                      notifications: { ...settings.notifications, mealReminder: checked },
+                    })
+                  }
+                  size="small"
+                  className="ml-2"
+                />
+              </Tag>
             </h3>
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium text-gray-800">早餐提醒</p>
-                  <p className="text-sm text-gray-500">提醒记录早餐</p>
+              {mealList.map((meal) => (
+                <div key={meal.id} className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium text-gray-800 flex items-center gap-2">
+                      <span>{meal.icon}</span>
+                      {meal.label}提醒
+                      {meal.isDefault && <Tag color="gold" style={{ margin: 0 }}>默认</Tag>}
+                      {!meal.isDefault && <Tag color="orange" style={{ margin: 0 }}>自定义</Tag>}
+                    </p>
+                    <p className="text-sm text-gray-500">{meal.description || `提醒记录${meal.label}`}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Input
+                      size="large"
+                      value={settings.reminderTime[meal.value] || meal.reminderTime || ''}
+                      onChange={(e) =>
+                        updateSettings({
+                          reminderTime: { ...settings.reminderTime, [meal.value]: e.target.value },
+                        })
+                      }
+                      className="w-24"
+                      placeholder="HH:MM"
+                    />
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Input
-                    size="large"
-                    value={settings.reminderTime.breakfast}
-                    onChange={(e) =>
-                      updateSettings({
-                        reminderTime: { ...settings.reminderTime, breakfast: e.target.value },
-                      })
-                    }
-                    className="w-24"
-                  />
-                  <Switch
-                    checked={settings.notifications.mealReminder}
-                    onChange={(checked) =>
-                      updateSettings({
-                        notifications: { ...settings.notifications, mealReminder: checked },
-                      })
-                    }
-                  />
-                </div>
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium text-gray-800">午餐提醒</p>
-                  <p className="text-sm text-gray-500">提醒记录午餐</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Input
-                    size="large"
-                    value={settings.reminderTime.lunch}
-                    onChange={(e) =>
-                      updateSettings({
-                        reminderTime: { ...settings.reminderTime, lunch: e.target.value },
-                      })
-                    }
-                    className="w-24"
-                  />
-                  <Switch
-                    checked={settings.notifications.mealReminder}
-                    onChange={(checked) =>
-                      updateSettings({
-                        notifications: { ...settings.notifications, mealReminder: checked },
-                      })
-                    }
-                  />
-                </div>
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium text-gray-800">晚餐提醒</p>
-                  <p className="text-sm text-gray-500">提醒记录晚餐</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Input
-                    size="large"
-                    value={settings.reminderTime.dinner}
-                    onChange={(e) =>
-                      updateSettings({
-                        reminderTime: { ...settings.reminderTime, dinner: e.target.value },
-                      })
-                    }
-                    className="w-24"
-                  />
-                  <Switch
-                    checked={settings.notifications.mealReminder}
-                    onChange={(checked) =>
-                      updateSettings({
-                        notifications: { ...settings.notifications, mealReminder: checked },
-                      })
-                    }
-                  />
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 

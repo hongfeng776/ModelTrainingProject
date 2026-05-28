@@ -8,6 +8,8 @@ import { quickFilterByInitial, fuzzySearchFoods } from '@/utils/search';
 
 const { Option } = Select;
 
+const EMOJI_OPTIONS = ['🌅', '☀️', '🌙', '🍎', '🥐', '🥗', '🍱', '🍲', '🥪', '☕', '🍵', '🥛', '🍰', '🍩', '🍪', '🥤', '🍜', '🍚', '🥘', '🍳'];
+
 export default function FoodDatabase() {
   const { 
     foods, 
@@ -17,7 +19,14 @@ export default function FoodDatabase() {
     getOfficialFoodCount, 
     getCustomFoodCount,
     officialFoods,
-    customFoods 
+    customFoods,
+    meals,
+    addMeal,
+    updateMeal,
+    deleteMeal,
+    reorderMeals,
+    resetMealsToDefault,
+    getMeals
   } = useAppStore();
   
   const [searchQuery, setSearchQuery] = useState('');
@@ -29,6 +38,11 @@ export default function FoodDatabase() {
   const [editingFood, setEditingFood] = useState<Food | null>(null);
   const [form] = Form.useForm();
   const [editForm] = Form.useForm();
+  const [mealAddModalVisible, setMealAddModalVisible] = useState(false);
+  const [mealEditModalVisible, setMealEditModalVisible] = useState(false);
+  const [editingMeal, setEditingMeal] = useState<Meal | null>(null);
+  const [mealForm] = Form.useForm();
+  const [mealEditForm] = Form.useForm();
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -133,6 +147,62 @@ export default function FoodDatabase() {
   const handleDeleteCustomFood = (foodId: string) => {
     deleteCustomFood(foodId);
     message.success('自定义食材已删除');
+  };
+
+  const sortedMeals = useMemo(() => {
+    return getMeals();
+  }, [meals, getMeals]);
+
+  const handleAddMeal = (values: any) => {
+    addMeal({
+      value: values.value,
+      label: values.label,
+      icon: values.icon,
+      reminderTime: values.reminderTime,
+      description: values.description,
+    });
+    message.success('餐次添加成功');
+    setMealAddModalVisible(false);
+    mealForm.resetFields();
+  };
+
+  const handleEditMealClick = (meal: Meal) => {
+    setEditingMeal(meal);
+    mealEditForm.setFieldsValue({
+      label: meal.label,
+      icon: meal.icon,
+      reminderTime: meal.reminderTime,
+      description: meal.description,
+    });
+    setMealEditModalVisible(true);
+  };
+
+  const handleEditMeal = (values: any) => {
+    if (!editingMeal) return;
+    updateMeal(editingMeal.id, {
+      label: values.label,
+      icon: values.icon,
+      reminderTime: values.reminderTime,
+      description: values.description,
+    });
+    message.success('餐次信息已更新');
+    setMealEditModalVisible(false);
+    setEditingMeal(null);
+    mealEditForm.resetFields();
+  };
+
+  const handleDeleteMeal = (mealId: string) => {
+    const success = deleteMeal(mealId);
+    if (success) {
+      message.success('餐次已删除');
+    } else {
+      message.error('默认餐次无法删除');
+    }
+  };
+
+  const handleResetMeals = () => {
+    resetMealsToDefault();
+    message.success('已恢复默认餐次');
   };
 
   const getCategoryColor = (category: string) => {
@@ -383,6 +453,115 @@ export default function FoodDatabase() {
           </Card>
         </Col>
       </Row>
+
+      <Card
+        className="border-0 shadow-md"
+        title={
+          <div className="flex items-center gap-2">
+            <Utensils size={20} className="text-orange-500" />
+            <span>餐次管理</span>
+            <Tag color="orange">{sortedMeals.length}</Tag>
+          </div>
+        }
+        extra={
+          <div className="flex gap-2">
+            <Tooltip title="恢复默认">
+              <Button
+                type="text"
+                icon={<RotateCcw size={14} />}
+                onClick={handleResetMeals}
+                size="small"
+              >
+                重置
+              </Button>
+            </Tooltip>
+            <Button
+              type="primary"
+              icon={<Plus size={16} />}
+              onClick={() => setMealAddModalVisible(true)}
+              className="bg-orange-500 hover:bg-orange-600"
+              size="small"
+            >
+              新增餐次
+            </Button>
+          </div>
+        }
+      >
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {sortedMeals.map((meal) => (
+            <div
+              key={meal.id}
+              className={`relative p-4 rounded-xl border-2 transition-all hover:shadow-md ${
+                meal.isDefault
+                  ? 'bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200'
+                  : 'bg-gradient-to-br from-orange-50 to-red-50 border-orange-200'
+              }`}
+            >
+              <div className="flex items-start justify-between mb-2">
+                <span className="text-3xl">{meal.icon}</span>
+                <div className="flex gap-1">
+                  {meal.isDefault ? (
+                    <Tooltip title="默认餐次可编辑但不可删除">
+                      <Tag color="gold" style={{ margin: 0 }}>
+                        默认
+                      </Tag>
+                    </Tooltip>
+                  ) : (
+                    <Tooltip title="自定义餐次">
+                      <Tag color="orange" style={{ margin: 0 }}>
+                        自定义
+                      </Tag>
+                    </Tooltip>
+                  )}
+                </div>
+              </div>
+              <div className="font-semibold text-gray-800 text-lg mb-1">
+                {meal.label}
+              </div>
+              {meal.reminderTime && (
+                <div className="text-sm text-gray-500 flex items-center gap-1 mb-1">
+                  <span>⏰</span>
+                  {meal.reminderTime}
+                </div>
+              )}
+              {meal.description && (
+                <div className="text-xs text-gray-400 mb-3">
+                  {meal.description}
+                </div>
+              )}
+              <div className="flex gap-2 pt-2 border-t border-gray-200">
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<Edit3 size={14} className="text-blue-500" />}
+                  onClick={() => handleEditMealClick(meal)}
+                  className="flex-1"
+                >
+                  编辑
+                </Button>
+                <Popconfirm
+                  title={meal.isDefault ? "默认餐次无法删除" : "确定删除这个餐次吗？"}
+                  onConfirm={() => handleDeleteMeal(meal.id)}
+                  okText="确定"
+                  cancelText="取消"
+                  disabled={meal.isDefault}
+                >
+                  <Button
+                    type="text"
+                    size="small"
+                    danger
+                    icon={<Trash2 size={14} />}
+                    className="flex-1"
+                    disabled={meal.isDefault}
+                  >
+                    删除
+                  </Button>
+                </Popconfirm>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       <Card 
         className="border-0 shadow-md" 
@@ -771,6 +950,211 @@ export default function FoodDatabase() {
               type="primary" 
               htmlType="submit" 
               size="large" 
+              className="w-full bg-blue-500 hover:bg-blue-600"
+              icon={<Edit3 size={18} />}
+            >
+              保存修改
+            </Button>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={
+          <div className="flex items-center gap-2">
+            <Utensils size={20} className="text-orange-500" />
+            <span>新增自定义餐次</span>
+          </div>
+        }
+        open={mealAddModalVisible}
+        onCancel={() => {
+          setMealAddModalVisible(false);
+          mealForm.resetFields();
+        }}
+        footer={null}
+        width={520}
+      >
+        <div className="mb-4 p-3 bg-orange-50 rounded-lg border border-orange-100">
+          <p className="text-sm text-orange-700">
+            添加自定义餐次，用于更精细地管理您的饮食记录。默认餐次（早餐、午餐、晚餐、加餐）无法删除但可编辑。
+          </p>
+        </div>
+        <Form
+          form={mealForm}
+          layout="vertical"
+          onFinish={handleAddMeal}
+          className="mt-4"
+        >
+          <div className="grid grid-cols-2 gap-4">
+            <Form.Item
+              name="label"
+              label="餐次名称"
+              rules={[{ required: true, message: '请输入餐次名称' }]}
+              className="mb-0"
+            >
+              <Input size="large" placeholder="例如：夜宵" />
+            </Form.Item>
+            <Form.Item
+              name="value"
+              label="标识值"
+              rules={[
+                { required: true, message: '请输入标识值' },
+                { pattern: /^[a-z0-9_]+$/, message: '只能包含小写字母、数字和下划线' }
+              ]}
+              className="mb-0"
+            >
+              <Input size="large" placeholder="例如：midnight_snack" />
+            </Form.Item>
+          </div>
+          <Form.Item
+            name="icon"
+            label="选择图标"
+            rules={[{ required: true, message: '请选择图标' }]}
+            className="mt-4"
+          >
+            <div className="flex flex-wrap gap-2">
+              {EMOJI_OPTIONS.map((emoji) => (
+                <Form.Item name="icon" valuePropName="checked" noStyle key={emoji}>
+                  <Button
+                    type="text"
+                    size="large"
+                    className={`text-2xl w-12 h-12 flex items-center justify-center border-2 rounded-lg ${
+                      mealForm.getFieldValue('icon') === emoji
+                        ? 'border-orange-500 bg-orange-50'
+                        : 'border-transparent hover:border-gray-200'
+                    }`}
+                    onClick={() => mealForm.setFieldsValue({ icon: emoji })}
+                  >
+                    {emoji}
+                  </Button>
+                </Form.Item>
+              ))}
+            </div>
+          </Form.Item>
+          <div className="grid grid-cols-2 gap-4">
+            <Form.Item
+              name="reminderTime"
+              label="提醒时间"
+              className="mb-0"
+            >
+              <Input size="large" placeholder="例如：22:00" />
+            </Form.Item>
+            <Form.Item
+              name="description"
+              label="描述"
+              className="mb-0"
+            >
+              <Input size="large" placeholder="例如：睡前小食" />
+            </Form.Item>
+          </div>
+          <Form.Item className="mt-4 mb-0">
+            <Button
+              type="primary"
+              htmlType="submit"
+              size="large"
+              className="w-full bg-orange-500 hover:bg-orange-600"
+              icon={<Plus size={18} />}
+            >
+              添加餐次
+            </Button>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={
+          <div className="flex items-center gap-2">
+            <Edit3 size={20} className="text-blue-500" />
+            <span>编辑餐次</span>
+          </div>
+        }
+        open={mealEditModalVisible}
+        onCancel={() => {
+          setMealEditModalVisible(false);
+          setEditingMeal(null);
+          mealEditForm.resetFields();
+        }}
+        footer={null}
+        width={520}
+      >
+        <Form
+          form={mealEditForm}
+          layout="vertical"
+          onFinish={handleEditMeal}
+          className="mt-4"
+        >
+          <div className="grid grid-cols-2 gap-4">
+            <Form.Item
+              name="label"
+              label="餐次名称"
+              rules={[{ required: true, message: '请输入餐次名称' }]}
+              className="mb-0"
+            >
+              <Input size="large" placeholder="例如：夜宵" />
+            </Form.Item>
+            <div className="mb-0">
+              <label className="block text-sm font-medium text-gray-700 mb-2">标识值</label>
+              <Input
+                size="large"
+                value={editingMeal?.value}
+                disabled
+                className="bg-gray-50"
+              />
+            </div>
+          </div>
+          <Form.Item
+            name="icon"
+            label="选择图标"
+            rules={[{ required: true, message: '请选择图标' }]}
+            className="mt-4"
+          >
+            <div className="flex flex-wrap gap-2">
+              {EMOJI_OPTIONS.map((emoji) => (
+                <Form.Item name="icon" valuePropName="checked" noStyle key={emoji}>
+                  <Button
+                    type="text"
+                    size="large"
+                    className={`text-2xl w-12 h-12 flex items-center justify-center border-2 rounded-lg ${
+                      mealEditForm.getFieldValue('icon') === emoji
+                        ? 'border-blue-500 bg-blue-50'
+                        : 'border-transparent hover:border-gray-200'
+                    }`}
+                    onClick={() => mealEditForm.setFieldsValue({ icon: emoji })}
+                  >
+                    {emoji}
+                  </Button>
+                </Form.Item>
+              ))}
+            </div>
+          </Form.Item>
+          <div className="grid grid-cols-2 gap-4">
+            <Form.Item
+              name="reminderTime"
+              label="提醒时间"
+              className="mb-0"
+            >
+              <Input size="large" placeholder="例如：22:00" />
+            </Form.Item>
+            <Form.Item
+              name="description"
+              label="描述"
+              className="mb-0"
+            >
+              <Input size="large" placeholder="例如：睡前小食" />
+            </Form.Item>
+          </div>
+          {editingMeal?.isDefault && (
+            <div className="mt-4 p-3 bg-amber-50 rounded-lg border border-amber-100">
+              <p className="text-sm text-amber-700">
+                ⚠️ 这是一个默认餐次，您可以编辑其名称、图标等信息，但无法删除。
+              </p>
+            </div>
+          )}
+          <Form.Item className="mt-4 mb-0">
+            <Button
+              type="primary"
+              htmlType="submit"
+              size="large"
               className="w-full bg-blue-500 hover:bg-blue-600"
               icon={<Edit3 size={18} />}
             >

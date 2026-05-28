@@ -77,11 +77,7 @@ export interface SystemSettings {
     mealReminder: boolean;
     goalAlert: boolean;
   };
-  reminderTime: {
-    breakfast: string;
-    lunch: string;
-    dinner: string;
-  };
+  reminderTime: Record<string, string>;
   alertThreshold: number;
 }
 
@@ -96,6 +92,12 @@ const loadSettings = (): SystemSettings => {
   } catch (e) {
     console.error('Failed to load settings:', e);
   }
+  const defaultReminderTimes: Record<string, string> = {};
+  DEFAULT_MEALS.forEach((meal) => {
+    if (meal.reminderTime) {
+      defaultReminderTimes[meal.value] = meal.reminderTime;
+    }
+  });
   return {
     language: 'zh-CN',
     theme: 'light',
@@ -107,11 +109,7 @@ const loadSettings = (): SystemSettings => {
       mealReminder: true,
       goalAlert: true,
     },
-    reminderTime: {
-      breakfast: '08:00',
-      lunch: '12:30',
-      dinner: '18:30',
-    },
+    reminderTime: defaultReminderTimes,
     alertThreshold: 80,
   };
 };

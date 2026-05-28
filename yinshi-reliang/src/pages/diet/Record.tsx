@@ -3,7 +3,7 @@ import ReactECharts from 'echarts-for-react';
 import { Plus, Trash2, Calendar, Clock, Crown, Search } from 'lucide-react';
 import { Card, Button, Tabs, List, Tag, Modal, Select, InputNumber, message, DatePicker, Input } from 'antd';
 import { useAppStore } from '@/store';
-import { MEAL_TYPES, MealType, FOOD_CATEGORIES, FoodCategory, FOOD_CATEGORY_META, Food } from '@/types';
+import { MealType, FOOD_CATEGORIES, FoodCategory, FOOD_CATEGORY_META, Food } from '@/types';
 import { FoodImage, optimizeImageUrl } from '@/components/FoodImage';
 import { quickFilterByInitial, fuzzySearchFoods } from '@/utils/search';
 import dayjs from 'dayjs';
@@ -21,6 +21,8 @@ export default function DietRecord() {
     getTodayTotal,
     addDietRecord,
     deleteDietRecord,
+    getMeals,
+    getMealByValue,
   } = useAppStore();
 
   const [addModalVisible, setAddModalVisible] = useState(false);
@@ -75,6 +77,10 @@ export default function DietRecord() {
   const selectedFoodData = useMemo(() => {
     return selectedFood ? getFoodById(selectedFood) : undefined;
   }, [selectedFood, getFoodById]);
+
+  const mealList = useMemo(() => {
+    return getMeals();
+  }, [getMeals]);
 
   const todayTotal = getTodayTotal();
 
@@ -198,7 +204,7 @@ export default function DietRecord() {
     ],
   };
 
-  const tabItems = MEAL_TYPES.map((meal) => {
+  const tabItems = mealList.map((meal) => {
     const record = getMealRecords(meal.value);
 
     return {
@@ -340,12 +346,30 @@ export default function DietRecord() {
         </Card>
 
         <Card title="餐次记录" className="col-span-2 border-0 shadow-md">
-          <Tabs defaultActiveKey="breakfast" items={tabItems} />
+          <Tabs defaultActiveKey={mealList[0]?.value || 'breakfast'} items={tabItems} />
         </Card>
       </div>
 
       <Modal
-        title="添加食物"
+        title={
+          <div className="flex items-center gap-2">
+            <span>添加食物到</span>
+            <Select
+              value={selectedMeal}
+              onChange={setSelectedMeal}
+              size="small"
+              className="w-32"
+            >
+              {mealList.map((meal) => (
+                <Option key={meal.value} value={meal.value}>
+                  <span className="flex items-center gap-1">
+                    {meal.icon} {meal.label}
+                  </span>
+                </Option>
+              ))}
+            </Select>
+          </div>
+        }
         open={addModalVisible}
         onCancel={() => {
           setAddModalVisible(false);
