@@ -63,6 +63,25 @@ const Daily = () => {
     (task) => assignedTaskIds.includes(task.id) && task.status !== 'completed' && task.status !== 'terminated'
   );
 
+  const getProjectName = (projectId: number) => {
+    const project = mockProjects.find((p) => p.id === projectId);
+    return project?.name || '-';
+  };
+
+  const getTaskRemainingHours = (taskId: number, excludeTimesheetId?: number) => {
+    const task = mockTasks.find((t) => t.id === taskId);
+    if (!task) return 0;
+    const reportedHours = timesheets
+      .filter((t) => t.taskId === taskId && t.status !== 'rejected' && t.id !== excludeTimesheetId)
+      .reduce((sum, t) => sum + t.hours, 0);
+    return Math.max(0, task.estimatedHours - (task.actualHours || reportedHours));
+  };
+
+  const getTaskInfo = (taskId: number) => {
+    const task = mockTasks.find((t) => t.id === taskId);
+    return task || null;
+  };
+
   const filteredTasks = useMemo(() => {
     return assignedTasks.filter((task) => {
       if (taskSearchQuery) {
@@ -129,25 +148,6 @@ const Daily = () => {
     });
     return grouped;
   }, [todayTimesheets]);
-
-  const getProjectName = (projectId: number) => {
-    const project = mockProjects.find((p) => p.id === projectId);
-    return project?.name || '-';
-  };
-
-  const getTaskRemainingHours = (taskId: number, excludeTimesheetId?: number) => {
-    const task = mockTasks.find((t) => t.id === taskId);
-    if (!task) return 0;
-    const reportedHours = timesheets
-      .filter((t) => t.taskId === taskId && t.status !== 'rejected' && t.id !== excludeTimesheetId)
-      .reduce((sum, t) => sum + t.hours, 0);
-    return Math.max(0, task.estimatedHours - (task.actualHours || reportedHours));
-  };
-
-  const getTaskInfo = (taskId: number) => {
-    const task = mockTasks.find((t) => t.id === taskId);
-    return task || null;
-  };
 
   const changeDate = (days: number) => {
     setSelectedDate(dayjs(selectedDate).add(days, 'day').format('YYYY-MM-DD'));

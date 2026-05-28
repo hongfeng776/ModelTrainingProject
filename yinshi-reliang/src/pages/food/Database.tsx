@@ -100,6 +100,16 @@ export default function FoodDatabase() {
   }, [foods, searchQuery, selectedCategory, dataSource, initialFilter]);
 
   const handleAddCustomFood = (values: any) => {
+    const unitConversions: UnitConversion[] = [];
+    const defaultUnit = values.defaultUnit || 'g';
+    
+    unitConversions.push({ unit: 'g', toGram: 1 });
+    unitConversions.push({ unit: defaultUnit, toGram: 1 });
+    
+    if (values.defaultUnit !== 'g' && values.defaultUnit !== 'piece') {
+      unitConversions.push({ unit: 'piece', toGram: 100 });
+    }
+    
     addCustomFood({
       name: values.name,
       category: values.category,
@@ -109,6 +119,12 @@ export default function FoodDatabase() {
       carbs: Number(values.carbs),
       servingSize: 100,
       unit: 'g',
+      defaultUnit,
+      unitConversions,
+      minQuantity: Number(values.minQuantity) || 1,
+      maxQuantity: Number(values.maxQuantity) || 1000,
+      warningThreshold: Number(values.warningThreshold) || 500,
+      baseWeightPerUnit: 1,
     });
     message.success('自定义食材添加成功');
     setAddModalVisible(false);
@@ -124,12 +140,23 @@ export default function FoodDatabase() {
       protein: food.protein,
       fat: food.fat,
       carbs: food.carbs,
+      defaultUnit: food.defaultUnit || 'g',
+      minQuantity: food.minQuantity || 1,
+      maxQuantity: food.maxQuantity || 1000,
+      warningThreshold: food.warningThreshold || 500,
     });
     setEditModalVisible(true);
   };
 
   const handleEditCustomFood = (values: any) => {
     if (!editingFood) return;
+    
+    const unitConversions: UnitConversion[] = [];
+    const defaultUnit = values.defaultUnit || 'g';
+    
+    unitConversions.push({ unit: 'g', toGram: 1 });
+    unitConversions.push({ unit: defaultUnit, toGram: 1 });
+    
     updateCustomFood(editingFood.id, {
       name: values.name,
       category: values.category,
@@ -137,6 +164,11 @@ export default function FoodDatabase() {
       protein: Number(values.protein),
       fat: Number(values.fat),
       carbs: Number(values.carbs),
+      defaultUnit,
+      unitConversions,
+      minQuantity: Number(values.minQuantity) || 1,
+      maxQuantity: Number(values.maxQuantity) || 1000,
+      warningThreshold: Number(values.warningThreshold) || 500,
     });
     message.success('食材信息已更新');
     setEditModalVisible(false);
@@ -747,7 +779,7 @@ export default function FoodDatabase() {
       >
         <div className="mb-4 p-3 bg-purple-50 rounded-lg border border-purple-100">
           <p className="text-sm text-purple-700">
-            填写食材名称与分类，并录入每100g含有的热量及三大宏量营养素数据即可快速添加自定义食材。
+            填写食材名称与分类，录入营养数据，并设置单位换算规则，方便记录时选择合适的计量单位。
           </p>
         </div>
         <Form
@@ -755,7 +787,14 @@ export default function FoodDatabase() {
           layout="vertical"
           onFinish={handleAddCustomFood}
           className="mt-4"
-          initialValues={{ servingSize: 100, unit: 'g' }}
+          initialValues={{ 
+            servingSize: 100, 
+            unit: 'g',
+            defaultUnit: 'g',
+            minQuantity: 1,
+            maxQuantity: 1000,
+            warningThreshold: 500,
+          }}
         >
           <Form.Item
             name="name"
@@ -843,6 +882,54 @@ export default function FoodDatabase() {
                   placeholder="如 30.0"
                 />
               </Form.Item>
+            </div>
+          </div>
+          <div className="p-4 bg-blue-50 rounded-lg border border-blue-100 mb-4">
+            <div className="text-sm font-medium text-blue-800 mb-3 flex items-center gap-2">
+              <AlertTriangle size={14} />
+              单位换算设置
+            </div>
+            <Form.Item
+              name="defaultUnit"
+              label="默认单位"
+              rules={[{ required: true, message: '请选择默认单位' }]}
+              className="mb-4"
+            >
+              <Select size="large" placeholder="选择默认单位">
+                {FOOD_UNITS.map((unit) => (
+                  <Option key={unit.value} value={unit.value}>
+                    {unit.label} ({unit.allowsDecimal ? '支持小数' : '仅整数'})
+                  </Option>
+                ))}
+              </Select>
+            </Form.Item>
+            <div className="grid grid-cols-3 gap-4">
+              <Form.Item
+                name="minQuantity"
+                label="最小分量"
+                rules={[{ required: true, message: '请输入' }]}
+                className="mb-0"
+              >
+                <InputNumber size="large" min={1} className="w-full" />
+              </Form.Item>
+              <Form.Item
+                name="maxQuantity"
+                label="最大分量"
+                rules={[{ required: true, message: '请输入' }]}
+                className="mb-0"
+              >
+                <InputNumber size="large" min={1} className="w-full" />
+              </Form.Item>
+              <Form.Item
+                name="warningThreshold"
+                label="警告阈值"
+                className="mb-0"
+              >
+                <InputNumber size="large" min={0} className="w-full" />
+              </Form.Item>
+            </div>
+            <div className="text-xs text-gray-500 mt-2">
+              超过警告阈值时将提示用户注意控制分量
             </div>
           </div>
           <Form.Item className="mt-4 mb-0">
@@ -943,6 +1030,54 @@ export default function FoodDatabase() {
               >
                 <InputNumber size="large" min={0} step={0.1} className="w-full" />
               </Form.Item>
+            </div>
+          </div>
+          <div className="p-4 bg-blue-50 rounded-lg border border-blue-100 mb-4">
+            <div className="text-sm font-medium text-blue-800 mb-3 flex items-center gap-2">
+              <AlertTriangle size={14} />
+              单位换算设置
+            </div>
+            <Form.Item
+              name="defaultUnit"
+              label="默认单位"
+              rules={[{ required: true, message: '请选择默认单位' }]}
+              className="mb-4"
+            >
+              <Select size="large" placeholder="选择默认单位">
+                {FOOD_UNITS.map((unit) => (
+                  <Option key={unit.value} value={unit.value}>
+                    {unit.label} ({unit.allowsDecimal ? '支持小数' : '仅整数'})
+                  </Option>
+                ))}
+              </Select>
+            </Form.Item>
+            <div className="grid grid-cols-3 gap-4">
+              <Form.Item
+                name="minQuantity"
+                label="最小分量"
+                rules={[{ required: true, message: '请输入' }]}
+                className="mb-0"
+              >
+                <InputNumber size="large" min={1} className="w-full" />
+              </Form.Item>
+              <Form.Item
+                name="maxQuantity"
+                label="最大分量"
+                rules={[{ required: true, message: '请输入' }]}
+                className="mb-0"
+              >
+                <InputNumber size="large" min={1} className="w-full" />
+              </Form.Item>
+              <Form.Item
+                name="warningThreshold"
+                label="警告阈值"
+                className="mb-0"
+              >
+                <InputNumber size="large" min={0} className="w-full" />
+              </Form.Item>
+            </div>
+            <div className="text-xs text-gray-500 mt-2">
+              超过警告阈值时将提示用户注意控制分量
             </div>
           </div>
           <Form.Item className="mt-4 mb-0">
