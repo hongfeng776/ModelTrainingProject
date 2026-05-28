@@ -1093,6 +1093,7 @@ export const mockMenuItems = [
     children: [
       { key: 'workhour', label: '工时统计', path: '/statistics/workhour' },
       { key: 'task', label: '任务统计', path: '/statistics/task' },
+      { key: 'personal', label: '个人数据统计', path: '/statistics/personal' },
     ],
   },
   {
