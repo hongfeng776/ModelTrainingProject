@@ -78,7 +78,20 @@ export default function DietRecord() {
   }, [foods, foodSearchQuery, foodCategoryFilter, foodInitialFilter]);
 
   const selectedFoodData = useMemo(() => {
-    return selectedFood ? getFoodById(selectedFood) : undefined;
+    const food = selectedFood ? getFoodById(selectedFood) : undefined;
+    if (food) {
+      setSelectedUnit(food.defaultUnit || 'g');
+      const defaultUnitConversion = food.unitConversions?.find(uc => uc.unit === food.defaultUnit);
+      const baseWeight = defaultUnitConversion?.toGram || 1;
+      if (food.baseWeightPerUnit) {
+        setQuantity(1);
+      } else if (baseWeight > 1) {
+        setQuantity(1);
+      } else {
+        setQuantity(100);
+      }
+    }
+    return food;
   }, [selectedFood, getFoodById]);
 
   const availableUnits = useMemo(() => {
@@ -154,18 +167,26 @@ export default function DietRecord() {
       return;
     }
 
+    if (quantityError) {
+      message.error(quantityError);
+      return;
+    }
+
     const food = selectedFoodData;
     if (!food) return;
 
-    const multiplier = quantity / food.servingSize;
+    const multiplier = baseWeightInGrams / food.servingSize;
     const newItem = {
       id: Date.now().toString(),
       foodId: food.id,
       foodName: food.name,
       foodCategory: food.category,
       foodImage: food.image,
-      quantity,
-      unit: food.unit,
+      quantity: baseWeightInGrams,
+      unit: 'g',
+      originalQuantity: quantity,
+      originalUnit: selectedUnit,
+      baseWeightInGrams,
       calories: Math.round(food.calories * multiplier),
       protein: Math.round(food.protein * multiplier * 10) / 10,
       fat: Math.round(food.fat * multiplier * 10) / 10,
