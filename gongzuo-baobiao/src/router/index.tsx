@@ -11,6 +11,7 @@ import TaskList from '@/pages/Task/TaskList';
 import TaskCreate from '@/pages/Task/TaskCreate';
 import TaskEdit from '@/pages/Task/TaskEdit';
 import TaskVersionHistory from '@/pages/Task/TaskVersionHistory';
+import BatchTaskAssign from '@/pages/Task/BatchTaskAssign';
 import TimesheetDaily from '@/pages/Timesheet/Daily';
 import TimesheetAudit from '@/pages/Timesheet/Audit';
 import WorkhourStatistics from '@/pages/Statistics/Workhour';
@@ -48,6 +49,7 @@ const router = createBrowserRouter([
       { path: 'task/create', element: <TaskCreate /> },
       { path: 'task/:id/edit', element: <TaskEdit /> },
       { path: 'task/:id/versions', element: <TaskVersionHistory /> },
+      { path: 'task/batch-assign', element: <BatchTaskAssign /> },
       { path: 'timesheet/daily', element: <TimesheetDaily /> },
       { path: 'timesheet/audit', element: <TimesheetAudit /> },
       { path: 'statistics/workhour', element: <WorkhourStatistics /> },

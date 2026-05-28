@@ -1,10 +1,30 @@
 import { useState, useMemo } from 'react';
 import { useNavigate, useParams, Navigate } from 'react-router-dom';
-import { ArrowLeft, Save, AlertCircle, History, User as UserIcon } from 'lucide-react';
-import { mockUsers, mockProjects, taskTypeOptions, mockTasks, mockTaskVersions } from '@/mock';
+import {
+  ArrowLeft,
+  Save,
+  AlertCircle,
+  History,
+  User as UserIcon,
+  CheckCircle2,
+} from 'lucide-react';
+import {
+  mockUsers,
+  mockProjects,
+  taskTypeOptions,
+  mockTasks,
+  mockTaskVersions,
+  mockTaskAssignments,
+} from '@/mock';
 import useUserStore from '@/store/useUserStore';
-import { Task, TaskVersion, TaskType } from '@/types';
-import { formatDateTime, getTaskTypeText, getPriorityText, getStatusText } from '@/utils/format';
+import { Task, TaskVersion, TaskType, TaskAssignment } from '@/types';
+import {
+  formatDateTime,
+  getTaskTypeText,
+  getPriorityText,
+  getStatusText,
+} from '@/utils/format';
+import { cn } from '@/lib/utils';
 
 const TaskEdit = () => {
   const navigate = useNavigate();
@@ -64,7 +84,7 @@ const TaskEdit = () => {
     description: task.description,
     projectId: String(task.projectId),
     taskType: task.taskType,
-    assigneeId: String(task.assigneeId),
+    assigneeIds: task.assigneeIds,
     priority: task.priority,
     startDate: task.startDate,
     endDate: task.endDate,
@@ -72,13 +92,22 @@ const TaskEdit = () => {
     changeDescription: '',
   });
 
+  const toggleAssignee = (userId: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      assigneeIds: prev.assigneeIds.includes(userId)
+        ? prev.assigneeIds.filter((id) => id !== userId)
+        : [...prev.assigneeIds, userId],
+    }));
+  };
+
   const getFieldLabel = (field: string): string => {
     const labels: Record<string, string> = {
       title: '任务名称',
       description: '任务描述',
       projectId: '所属项目',
       taskType: '任务类型',
-      assigneeId: '负责人',
+      assigneeIds: '负责人',
       priority: '优先级',
       startDate: '开始日期',
       endDate: '截止日期',
@@ -94,9 +123,16 @@ const TaskEdit = () => {
         const project = mockProjects.find((p) => p.id === Number(value));
         return project?.name || String(value);
       }
-      case 'assigneeId': {
-        const u = mockUsers.find((u) => u.id === Number(value));
-        return u?.realName || String(value);
+      case 'assigneeIds': {
+        const ids = value as number[];
+        if (!ids || ids.length === 0) return '-';
+        const names = ids
+          .map((id) => {
+            const u = mockUsers.find((u) => u.id === id);
+            return u?.realName || '-';
+          })
+          .slice(0, 3);
+        return ids.length > 3 ? `${names.join('、')} 等${ids.length}人` : names.join('、');
       }
       case 'priority':
         return getPriorityText(String(value));
@@ -109,6 +145,13 @@ const TaskEdit = () => {
     }
   };
 
+  const arraysEqual = (a: number[], b: number[]) => {
+    if (a.length !== b.length) return false;
+    const sortedA = [...a].sort();
+    const sortedB = [...b].sort();
+    return sortedA.every((val, idx) => val === sortedB[idx]);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -118,45 +161,46 @@ const TaskEdit = () => {
       return;
     }
 
+    if (formData.assigneeIds.length === 0) {
+      setError('请至少选择一位负责人');
+      return;
+    }
+
     const newFormData = {
       ...formData,
       projectId: Number(formData.projectId),
-      assigneeId: Number(formData.assigneeId),
       estimatedHours: Number(formData.estimatedHours) || 0,
     };
 
-    const originalData = {
-      title: task.title,
-      description: task.description,
-      projectId: task.projectId,
-      taskType: task.taskType,
-      assigneeId: task.assigneeId,
-      priority: task.priority,
-      startDate: task.startDate,
-      endDate: task.endDate,
-      estimatedHours: task.estimatedHours,
-    };
-
     const changes: Record<string, { old: unknown; new: unknown }> = {};
-    const fieldsToCompare: (keyof typeof originalData)[] = [
-      'title',
-      'description',
-      'projectId',
-      'taskType',
-      'assigneeId',
-      'priority',
-      'startDate',
-      'endDate',
-      'estimatedHours',
-    ];
 
-    fieldsToCompare.forEach((field) => {
-      const oldVal = originalData[field];
-      const newVal = newFormData[field];
-      if (oldVal !== newVal) {
-        changes[field] = { old: oldVal, new: newVal };
-      }
-    });
+    if (task.title !== formData.title) {
+      changes.title = { old: task.title, new: formData.title };
+    }
+    if (task.description !== formData.description) {
+      changes.description = { old: task.description, new: formData.description };
+    }
+    if (task.projectId !== Number(formData.projectId)) {
+      changes.projectId = { old: task.projectId, new: Number(formData.projectId) };
+    }
+    if (task.taskType !== formData.taskType) {
+      changes.taskType = { old: task.taskType, new: formData.taskType };
+    }
+    if (!arraysEqual(task.assigneeIds, formData.assigneeIds)) {
+      changes.assigneeIds = { old: task.assigneeIds, new: formData.assigneeIds };
+    }
+    if (task.priority !== formData.priority) {
+      changes.priority = { old: task.priority, new: formData.priority };
+    }
+    if (task.startDate !== formData.startDate) {
+      changes.startDate = { old: task.startDate, new: formData.startDate };
+    }
+    if (task.endDate !== formData.endDate) {
+      changes.endDate = { old: task.endDate, new: formData.endDate };
+    }
+    if (task.estimatedHours !== Number(formData.estimatedHours)) {
+      changes.estimatedHours = { old: task.estimatedHours, new: Number(formData.estimatedHours) };
+    }
 
     if (Object.keys(changes).length === 0) {
       setError('没有检测到任何变更');
@@ -172,7 +216,8 @@ const TaskEdit = () => {
       description: formData.description,
       projectId: Number(formData.projectId),
       taskType: formData.taskType,
-      assigneeId: Number(formData.assigneeId),
+      assigneeId: formData.assigneeIds[0] || 0,
+      assigneeIds: formData.assigneeIds,
       priority: formData.priority,
       startDate: formData.startDate,
       endDate: formData.endDate,
@@ -207,6 +252,41 @@ const TaskEdit = () => {
     };
     mockTaskVersions.push(newVersionRecord);
 
+    if (changes.assigneeIds) {
+      const oldAssigneeIds = changes.assigneeIds.old as number[];
+      const newAssigneeIds = changes.assigneeIds.new as number[];
+
+      const removedAssignees = oldAssigneeIds.filter((id) => !newAssigneeIds.includes(id));
+      const addedAssignees = newAssigneeIds.filter((id) => !oldAssigneeIds.includes(id));
+
+      removedAssignees.forEach((userId) => {
+        const assignmentIndex = mockTaskAssignments.findIndex(
+          (a) => a.taskId === task.id && a.assigneeId === userId && a.status === 'active'
+        );
+        if (assignmentIndex !== -1) {
+          mockTaskAssignments[assignmentIndex] = {
+            ...mockTaskAssignments[assignmentIndex],
+            status: 'withdrawn',
+            withdrawnAt: now,
+            withdrawnBy: user.id,
+            withdrawReason: '编辑任务时移除负责人',
+          };
+        }
+      });
+
+      addedAssignees.forEach((userId) => {
+        const newAssignment: TaskAssignment = {
+          id: Math.max(...mockTaskAssignments.map((a) => a.id), 0) + 1,
+          taskId: task.id,
+          assigneeId: userId,
+          assignedBy: user.id,
+          assignedAt: now,
+          status: 'active',
+        };
+        mockTaskAssignments.push(newAssignment);
+      });
+    }
+
     navigate('/task/list');
   };
 
@@ -214,32 +294,38 @@ const TaskEdit = () => {
   const activeUsers = mockUsers.filter((u) => u.status === 'active');
   const creator = mockUsers.find((u) => u.id === task.creatorId);
 
-  const previewFields: string[] = [
-    'title',
-    'description',
-    'projectId',
-    'taskType',
-    'assigneeId',
-    'priority',
-    'startDate',
-    'endDate',
-    'estimatedHours',
-  ];
-
   const getPreviewChanges = () => {
-    const c: Record<string, { old: unknown; new: unknown }> = {};
-    previewFields.forEach((field) => {
-      const key = field as keyof typeof task;
-      const oldVal = task[key];
-      const newVal =
-        field === 'projectId' || field === 'assigneeId' || field === 'estimatedHours'
-          ? Number(formData[field as keyof typeof formData])
-          : formData[field as keyof typeof formData];
-      if (oldVal !== newVal) {
-        c[field] = { old: oldVal, new: newVal };
-      }
-    });
-    return c;
+    const changes: Record<string, { old: unknown; new: unknown }> = {};
+
+    if (task.title !== formData.title) {
+      changes.title = { old: task.title, new: formData.title };
+    }
+    if (task.description !== formData.description) {
+      changes.description = { old: task.description, new: formData.description };
+    }
+    if (task.projectId !== Number(formData.projectId)) {
+      changes.projectId = { old: task.projectId, new: Number(formData.projectId) };
+    }
+    if (task.taskType !== formData.taskType) {
+      changes.taskType = { old: task.taskType, new: formData.taskType };
+    }
+    if (!arraysEqual(task.assigneeIds, formData.assigneeIds)) {
+      changes.assigneeIds = { old: task.assigneeIds, new: formData.assigneeIds };
+    }
+    if (task.priority !== formData.priority) {
+      changes.priority = { old: task.priority, new: formData.priority };
+    }
+    if (task.startDate !== formData.startDate) {
+      changes.startDate = { old: task.startDate, new: formData.startDate };
+    }
+    if (task.endDate !== formData.endDate) {
+      changes.endDate = { old: task.endDate, new: formData.endDate };
+    }
+    if (task.estimatedHours !== Number(formData.estimatedHours)) {
+      changes.estimatedHours = { old: task.estimatedHours, new: Number(formData.estimatedHours) };
+    }
+
+    return changes;
   };
 
   return (
@@ -363,26 +449,43 @@ const TaskEdit = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                负责人 <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={formData.assigneeId}
-                onChange={(e) => setFormData({ ...formData, assigneeId: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              >
-                <option value="">请选择负责人</option>
-                {activeUsers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.realName}
-                  </option>
-                ))}
-              </select>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              负责人 <span className="text-red-500">*</span>
+              <span className="text-gray-400 font-normal ml-2">
+                （已选择 {formData.assigneeIds.length} 人）
+              </span>
+            </label>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-2 border border-gray-200 rounded-lg">
+              {activeUsers.map((u) => (
+                <div
+                  key={u.id}
+                  onClick={() => toggleAssignee(u.id)}
+                  className={cn(
+                    'p-2 rounded-lg cursor-pointer flex items-center gap-2 transition-colors',
+                    formData.assigneeIds.includes(u.id)
+                      ? 'bg-blue-50 border-2 border-blue-500'
+                      : 'bg-gray-50 border-2 border-transparent hover:bg-gray-100'
+                  )}
+                >
+                  <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center text-sm font-medium">
+                    {u.realName.charAt(0)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium text-gray-800 truncate">
+                      {u.realName}
+                    </div>
+                    <div className="text-xs text-gray-500 truncate">{u.position}</div>
+                  </div>
+                  {formData.assigneeIds.includes(u.id) && (
+                    <CheckCircle2 className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                  )}
+                </div>
+              ))}
             </div>
+          </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 优先级 <span className="text-red-500">*</span>
@@ -403,6 +506,20 @@ const TaskEdit = () => {
                 <option value="high">高</option>
                 <option value="urgent">紧急</option>
               </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                预计工时（小时）
+              </label>
+              <input
+                type="number"
+                value={formData.estimatedHours}
+                onChange={(e) => setFormData({ ...formData, estimatedHours: e.target.value })}
+                placeholder="请输入预计工时"
+                min="0"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
             </div>
           </div>
 
@@ -435,23 +552,7 @@ const TaskEdit = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              预计工时（小时）
-            </label>
-            <input
-              type="number"
-              value={formData.estimatedHours}
-              onChange={(e) => setFormData({ ...formData, estimatedHours: e.target.value })}
-              placeholder="请输入预计工时"
-              min="0"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              变更说明
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">变更说明</label>
             <textarea
               rows={2}
               value={formData.changeDescription}
@@ -473,7 +574,7 @@ const TaskEdit = () => {
                 }
                 return Object.entries(changes).map(([field, { old, new: newVal }]) => (
                   <div key={field} className="flex items-start gap-2 text-sm">
-                    <span className="text-gray-600 font-medium">
+                    <span className="text-gray-600 font-medium min-w-24">
                       {getFieldLabel(field)}：
                     </span>
                     <span className="text-red-500 line-through">

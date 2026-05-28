@@ -1,10 +1,18 @@
 import { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
-import { ArrowLeft, Save, AlertCircle } from 'lucide-react';
-import { mockUsers, mockProjects, taskTypeOptions, mockTasks, mockTaskVersions } from '@/mock';
+import { ArrowLeft, Save, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  mockUsers,
+  mockProjects,
+  taskTypeOptions,
+  mockTasks,
+  mockTaskVersions,
+  mockTaskAssignments,
+} from '@/mock';
 import useUserStore from '@/store/useUserStore';
-import { Task, TaskVersion, TaskType } from '@/types';
+import { Task, TaskVersion, TaskType, TaskAssignment, TaskStatus } from '@/types';
 import { formatDateTime } from '@/utils/format';
+import { cn } from '@/lib/utils';
 
 const TaskCreate = () => {
   const navigate = useNavigate();
@@ -40,12 +48,21 @@ const TaskCreate = () => {
     description: '',
     projectId: '',
     taskType: 'development' as TaskType,
-    assigneeId: '',
+    assigneeIds: [] as number[],
     priority: 'medium' as Task['priority'],
     startDate: '',
     endDate: '',
     estimatedHours: '',
   });
+
+  const toggleAssignee = (userId: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      assigneeIds: prev.assigneeIds.includes(userId)
+        ? prev.assigneeIds.filter((id) => id !== userId)
+        : [...prev.assigneeIds, userId],
+    }));
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,6 +70,11 @@ const TaskCreate = () => {
 
     if (formData.startDate && formData.endDate && formData.startDate > formData.endDate) {
       setError('开始日期不能晚于截止日期');
+      return;
+    }
+
+    if (formData.assigneeIds.length === 0) {
+      setError('请至少选择一位负责人');
       return;
     }
 
@@ -65,10 +87,11 @@ const TaskCreate = () => {
       description: formData.description,
       projectId: Number(formData.projectId),
       taskType: formData.taskType,
-      assigneeId: Number(formData.assigneeId),
+      assigneeId: formData.assigneeIds[0],
+      assigneeIds: formData.assigneeIds,
       creatorId: user.id,
       priority: formData.priority,
-      status: 'pending',
+      status: 'pending' as TaskStatus,
       startDate: formData.startDate,
       endDate: formData.endDate,
       estimatedHours: Number(formData.estimatedHours) || 0,
@@ -99,6 +122,18 @@ const TaskCreate = () => {
       changes: {},
     };
     mockTaskVersions.push(newVersion);
+
+    formData.assigneeIds.forEach((userId) => {
+      const newAssignment: TaskAssignment = {
+        id: Math.max(...mockTaskAssignments.map((a) => a.id), 0) + 1,
+        taskId: newTaskId,
+        assigneeId: userId,
+        assignedBy: user.id,
+        assignedAt: now,
+        status: 'active',
+      };
+      mockTaskAssignments.push(newAssignment);
+    });
 
     navigate('/task/list');
   };
@@ -195,26 +230,43 @@ const TaskCreate = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                负责人 <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={formData.assigneeId}
-                onChange={(e) => setFormData({ ...formData, assigneeId: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              >
-                <option value="">请选择负责人</option>
-                {activeUsers.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.realName}
-                  </option>
-                ))}
-              </select>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              负责人 <span className="text-red-500">*</span>
+              <span className="text-gray-400 font-normal ml-2">
+                （已选择 {formData.assigneeIds.length} 人）
+              </span>
+            </label>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-2 border border-gray-200 rounded-lg">
+              {activeUsers.map((u) => (
+                <div
+                  key={u.id}
+                  onClick={() => toggleAssignee(u.id)}
+                  className={cn(
+                    'p-2 rounded-lg cursor-pointer flex items-center gap-2 transition-colors',
+                    formData.assigneeIds.includes(u.id)
+                      ? 'bg-blue-50 border-2 border-blue-500'
+                      : 'bg-gray-50 border-2 border-transparent hover:bg-gray-100'
+                  )}
+                >
+                  <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center text-sm font-medium">
+                    {u.realName.charAt(0)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium text-gray-800 truncate">
+                      {u.realName}
+                    </div>
+                    <div className="text-xs text-gray-500 truncate">{u.position}</div>
+                  </div>
+                  {formData.assigneeIds.includes(u.id) && (
+                    <CheckCircle2 className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                  )}
+                </div>
+              ))}
             </div>
+          </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 优先级 <span className="text-red-500">*</span>
@@ -235,6 +287,20 @@ const TaskCreate = () => {
                 <option value="high">高</option>
                 <option value="urgent">紧急</option>
               </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                预计工时（小时）
+              </label>
+              <input
+                type="number"
+                value={formData.estimatedHours}
+                onChange={(e) => setFormData({ ...formData, estimatedHours: e.target.value })}
+                placeholder="请输入预计工时"
+                min="0"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
             </div>
           </div>
 
@@ -264,20 +330,6 @@ const TaskCreate = () => {
                 required
               />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              预计工时（小时）
-            </label>
-            <input
-              type="number"
-              value={formData.estimatedHours}
-              onChange={(e) => setFormData({ ...formData, estimatedHours: e.target.value })}
-              placeholder="请输入预计工时"
-              min="0"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
           </div>
 
           <div className="flex gap-4 pt-4">

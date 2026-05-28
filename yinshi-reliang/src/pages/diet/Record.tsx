@@ -1,12 +1,11 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { Plus, Trash2, Calendar, Clock, Crown, Search } from 'lucide-react';
 import { Card, Button, Tabs, List, Tag, Modal, Select, InputNumber, message, DatePicker, Input } from 'antd';
 import { useAppStore } from '@/store';
-import { MEAL_TYPES, MealType, FOOD_CATEGORIES, FoodCategory, FOOD_CATEGORY_META } from '@/types';
+import { MEAL_TYPES, MealType, FOOD_CATEGORIES, FoodCategory, FOOD_CATEGORY_META, Food } from '@/types';
 import { FoodImage, optimizeImageUrl } from '@/components/FoodImage';
-import { FoodSearch } from '@/components/FoodSearch';
-import { quickFilterByInitial } from '@/utils/search';
+import { quickFilterByInitial, fuzzySearchFoods } from '@/utils/search';
 import dayjs from 'dayjs';
 
 const { Option } = Select;
@@ -15,7 +14,6 @@ export default function DietRecord() {
   const {
     user,
     foods,
-    searchFoods,
     getFoodById,
     currentDate,
     setCurrentDate,
@@ -50,18 +48,29 @@ export default function DietRecord() {
     }
   };
 
+  const handleFoodInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setFoodSearchQuery(value);
+    setFoodInitialFilter('');
+  }, []);
+
   const filteredFoodOptions = useMemo(() => {
-    let results = searchFoods(
-      foodSearchQuery,
-      foodCategoryFilter === 'all' ? undefined : foodCategoryFilter
-    );
+    let results: Food[] = foods;
+    
+    if (foodCategoryFilter !== 'all') {
+      results = results.filter((f) => f.category === foodCategoryFilter);
+    }
+    
+    if (foodSearchQuery.trim()) {
+      results = fuzzySearchFoods(results, foodSearchQuery);
+    }
     
     if (foodInitialFilter && foodInitialFilter !== '#') {
       results = quickFilterByInitial(results, foodInitialFilter);
     }
     
     return results.slice(0, 100);
-  }, [foodSearchQuery, foodCategoryFilter, foodInitialFilter, searchFoods]);
+  }, [foods, foodSearchQuery, foodCategoryFilter, foodInitialFilter]);
 
   const selectedFoodData = useMemo(() => {
     return selectedFood ? getFoodById(selectedFood) : undefined;
@@ -354,16 +363,16 @@ export default function DietRecord() {
         <div className="space-y-4 mt-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">搜索食物</label>
-            <FoodSearch
+            <Input.Search
               value={foodSearchQuery}
-              onChange={setFoodSearchQuery}
+              onChange={handleFoodInputChange}
               onSearch={handleFoodSearch}
               placeholder="搜索名称、拼音或首字母（如dm找大米）..."
-              showSuggestions={true}
-              showHistory={true}
-              showHot={true}
-              showCategories={true}
+              allowClear
+              enterButton
               size="large"
+              className="w-full"
+              prefix={<Search size={18} className="text-gray-400" />}
             />
           </div>
 

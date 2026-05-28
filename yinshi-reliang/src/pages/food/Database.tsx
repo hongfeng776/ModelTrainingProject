@@ -1,11 +1,10 @@
-import { useState, useMemo } from 'react';
-import { Plus, Trash2, Database, Crown } from 'lucide-react';
+import { useState, useMemo, useCallback } from 'react';
+import { Plus, Trash2, Database, Crown, Search } from 'lucide-react';
 import { Card, Select, Tag, Modal, Form, InputNumber, Input, Button, message, Table, Popconfirm, Statistic, Row, Col } from 'antd';
 import { useAppStore } from '@/store';
 import { FOOD_CATEGORIES, FOOD_CATEGORY_META, Food, FoodCategory } from '@/types';
 import { FoodImage, optimizeImageUrl } from '@/components/FoodImage';
-import { FoodSearch } from '@/components/FoodSearch';
-import { quickFilterByInitial } from '@/utils/search';
+import { quickFilterByInitial, fuzzySearchFoods } from '@/utils/search';
 
 const { Option } = Select;
 
@@ -14,7 +13,6 @@ export default function FoodDatabase() {
     foods, 
     addCustomFood, 
     deleteCustomFood, 
-    searchFoods, 
     getOfficialFoodCount, 
     getCustomFoodCount,
     officialFoods,
@@ -53,19 +51,35 @@ export default function FoodDatabase() {
     }
   };
 
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+    setInitialFilter('');
+  }, []);
+
   const filteredFoods = useMemo(() => {
-    let results = searchFoods(searchQuery, selectedCategory === 'all' ? undefined : selectedCategory as FoodCategory);
+    let results: Food[] = foods;
+    
+    if (selectedCategory !== 'all') {
+      results = results.filter((f) => f.category === selectedCategory);
+    }
+    
+    if (dataSource === 'official') {
+      results = results.filter((f) => f.isOfficial);
+    } else if (dataSource === 'custom') {
+      results = results.filter((f) => f.isCustom);
+    }
+    
+    if (searchQuery.trim()) {
+      results = fuzzySearchFoods(results, searchQuery);
+    }
     
     if (initialFilter && initialFilter !== '#') {
       results = quickFilterByInitial(results, initialFilter);
     }
     
-    return results.filter((food) => {
-      if (dataSource === 'official') return food.isOfficial;
-      if (dataSource === 'custom') return food.isCustom;
-      return true;
-    });
-  }, [searchQuery, selectedCategory, dataSource, initialFilter, searchFoods]);
+    return results;
+  }, [foods, searchQuery, selectedCategory, dataSource, initialFilter]);
 
   const handleAddCustomFood = (values: any) => {
     addCustomFood({
@@ -261,16 +275,16 @@ export default function FoodDatabase() {
       <Card className="border-0 shadow-md">
         <div className="flex flex-col md:flex-row gap-4 mb-6">
           <div className="flex-1">
-            <FoodSearch
+            <Input.Search
               value={searchQuery}
-              onChange={setSearchQuery}
+              onChange={handleInputChange}
               onSearch={handleSearch}
               placeholder="搜索食物名称、拼音或首字母（如dm找大米）..."
-              showSuggestions={true}
-              showHistory={true}
-              showHot={true}
-              showCategories={true}
+              allowClear
+              enterButton
               size="large"
+              className="w-full"
+              prefix={<Search size={18} className="text-gray-400" />}
             />
           </div>
           <Select

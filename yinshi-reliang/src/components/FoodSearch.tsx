@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
-import { Search, Clock, TrendingUp, X, ChevronDown, ChevronRight } from 'lucide-react';
-import { Input, Tag, Popover, Button, Empty } from 'antd';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { Search, Clock, TrendingUp, X, ChevronDown } from 'lucide-react';
+import { Input, AutoComplete, Tag, Button, Empty } from 'antd';
 import { useAppStore } from '@/store';
 import { FOOD_CATEGORIES, FOOD_CATEGORY_META, FoodCategory } from '@/types';
 import { ALPHABET_INDEX } from '@/utils/search';
@@ -44,12 +44,11 @@ export function FoodSearch({
   } = useAppStore();
   
   const [inputValue, setInputValue] = useState(value || '');
-  const [isFocused, setIsFocused] = useState(false);
-  const [suggestions, setSuggestions] = useState<any[]>([]);
-  const [hotSearches] = useState(getHotSearches());
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
-  const [showHistoryPanel, setShowHistoryPanel] = useState(false);
   const inputRef = useRef<any>(null);
+
+  const hotSearches = useMemo(() => getHotSearches(), [getHotSearches]);
 
   useEffect(() => {
     if (value !== undefined) {
@@ -65,19 +64,34 @@ export function FoodSearch({
     setSearchHistory(getSearchHistory());
   };
 
-  useEffect(() => {
+  const suggestions = useMemo(() => {
     if (showSuggestions && inputValue.trim()) {
       const results = getSearchSuggestions(inputValue, 8);
-      setSuggestions(results);
-    } else {
-      setSuggestions([]);
+      return results.map((item: any) => ({
+        value: item.label,
+        key: item.value,
+        label: (
+          <div className="flex items-center justify-between py-1">
+            <div className="flex items-center gap-2">
+              <Search size={14} className="text-gray-400" />
+              <span className="text-sm">{item.label}</span>
+            </div>
+            <Tag color={getCategoryColor(item.category)} className="m-0">
+              {item.category}
+            </Tag>
+          </div>
+        ),
+      }));
     }
+    return [];
   }, [inputValue, showSuggestions, getSearchSuggestions]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = e.target.value;
-    setInputValue(newValue);
-    onChange?.(newValue);
+  const handleInputChange = (value: string) => {
+    setInputValue(value);
+    onChange?.(value);
+    if (!isDropdownOpen) {
+      setIsDropdownOpen(true);
+    }
   };
 
   const handleSearch = (keyword?: string) => {
@@ -85,10 +99,9 @@ export function FoodSearch({
     if (searchKeyword.trim()) {
       addToSearchHistory(searchKeyword.trim());
       refreshSearchHistory();
-      onSearch?.(searchKeyword.trim());
     }
-    setIsFocused(false);
-    setShowHistoryPanel(false);
+    onSearch?.(searchKeyword.trim());
+    setIsDropdownOpen(false);
   };
 
   const handleClear = () => {
@@ -98,22 +111,20 @@ export function FoodSearch({
     inputRef.current?.focus();
   };
 
-  const handleHotSearchClick = (keyword: string) => {
-    setInputValue(keyword);
-    onChange?.(keyword);
-    handleSearch(keyword);
+  const handleSelect = (value: string) => {
+    setInputValue(value);
+    onChange?.(value);
+    handleSearch(value);
   };
 
-  const handleHistoryClick = (keyword: string) => {
-    setInputValue(keyword);
-    onChange?.(keyword);
-    handleSearch(keyword);
+  const handleHotSearchClick = (keyword: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    handleSelect(keyword);
   };
 
-  const handleSuggestionClick = (suggestion: any) => {
-    setInputValue(suggestion.label);
-    onChange?.(suggestion.label);
-    handleSearch(suggestion.label);
+  const handleHistoryClick = (keyword: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    handleSelect(keyword);
   };
 
   const handleRemoveHistory = (keyword: string, e: React.MouseEvent) => {
@@ -122,22 +133,36 @@ export function FoodSearch({
     refreshSearchHistory();
   };
 
-  const handleClearHistory = () => {
+  const handleClearHistory = (e: React.MouseEvent) => {
+    e.stopPropagation();
     clearSearchHistory();
     refreshSearchHistory();
+  };
+
+  const handleCategoryClick = (cat: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    onSearch?.(`category:${cat}`);
+    setIsDropdownOpen(false);
+  };
+
+  const handleAlphabetClick = (letter: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    onSearch?.(`initial:${letter}`);
+    setIsDropdownOpen(false);
   };
 
   const getCategoryColor = (category: string) => {
     return FOOD_CATEGORY_META[category as FoodCategory]?.color || '#108ee9';
   };
 
-  const renderDropdownContent = () => {
-    const hasContent = (showHistory && searchHistory.length > 0) || 
-                       showHot || 
-                       (showSuggestions && suggestions.length > 0) ||
-                       showCategories;
+  const dropdownContent = () => {
+    if (inputValue.trim() && suggestions.length > 0) {
+      return undefined;
+    }
 
-    if (!hasContent && !inputValue.trim()) {
+    const hasContent = (showHistory && searchHistory.length > 0) || showHot || showCategories;
+
+    if (!hasContent) {
       return (
         <div className="py-8 text-center">
           <Empty description="输入关键词搜索" image={Empty.PRESENTED_IMAGE_SIMPLE} />
@@ -146,44 +171,19 @@ export function FoodSearch({
     }
 
     return (
-      <div className="w-96 max-h-96 overflow-y-auto">
-        {showSuggestions && suggestions.length > 0 && (
-          <div className="p-3 border-b border-gray-100">
-            <div className="text-xs text-gray-500 mb-2 flex items-center gap-1">
-              <Search size={12} /> 搜索建议
-            </div>
-            <div className="space-y-1">
-              {suggestions.map((item) => (
-                <div
-                  key={item.value}
-                  className="flex items-center justify-between px-3 py-2 rounded-md hover:bg-gray-50 cursor-pointer transition-colors"
-                  onClick={() => handleSuggestionClick(item)}
-                >
-                  <div className="flex items-center gap-2">
-                    <Search size={14} className="text-gray-400" />
-                    <span className="text-sm">{item.label}</span>
-                  </div>
-                  <Tag color={getCategoryColor(item.category)} className="m-0">
-                    {item.category}
-                  </Tag>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {showHot && (!inputValue.trim() || suggestions.length === 0) && (
-          <div className="p-3 border-b border-gray-100">
+      <div className="p-3">
+        {showHot && (
+          <div className="mb-4">
             <div className="text-xs text-gray-500 mb-2 flex items-center gap-1">
               <TrendingUp size={12} className="text-red-500" /> 热门搜索
             </div>
             <div className="flex flex-wrap gap-2">
-              {hotSearches.map((keyword, index) => (
+              {hotSearches.map((keyword: string, index: number) => (
                 <Tag
                   key={keyword}
                   color={index < 3 ? 'red' : 'default'}
                   className="cursor-pointer hover:opacity-80 transition-opacity"
-                  onClick={() => handleHotSearchClick(keyword)}
+                  onClick={(e) => handleHotSearchClick(keyword, e)}
                 >
                   {index + 1}. {keyword}
                 </Tag>
@@ -192,8 +192,8 @@ export function FoodSearch({
           </div>
         )}
 
-        {showHistory && searchHistory.length > 0 && (!inputValue.trim() || suggestions.length === 0) && (
-          <div className="p-3">
+        {showHistory && searchHistory.length > 0 && (
+          <div className="mb-4">
             <div className="text-xs text-gray-500 mb-2 flex items-center justify-between">
               <span className="flex items-center gap-1">
                 <Clock size={12} /> 搜索历史
@@ -208,11 +208,11 @@ export function FoodSearch({
               </Button>
             </div>
             <div className="space-y-1">
-              {searchHistory.slice(0, 10).map((keyword) => (
+              {searchHistory.slice(0, 10).map((keyword: string) => (
                 <div
                   key={keyword}
                   className="flex items-center justify-between px-3 py-2 rounded-md hover:bg-gray-50 cursor-pointer transition-colors group"
-                  onClick={() => handleHistoryClick(keyword)}
+                  onClick={(e) => handleHistoryClick(keyword, e)}
                 >
                   <div className="flex items-center gap-2">
                     <Clock size={14} className="text-gray-400" />
@@ -229,8 +229,8 @@ export function FoodSearch({
           </div>
         )}
 
-        {showCategories && (!inputValue.trim() || suggestions.length === 0) && (
-          <div className="p-3 border-t border-gray-100">
+        {showCategories && (
+          <div className="pt-3 border-t border-gray-100">
             <div className="text-xs text-gray-500 mb-2 flex items-center gap-1">
               <ChevronDown size={12} /> 按分类浏览
               <span className="ml-auto text-gray-400">
@@ -243,10 +243,7 @@ export function FoodSearch({
                   key={cat}
                   className="flex flex-col items-center p-2 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
                   style={{ backgroundColor: getCategoryColor(cat) + '08' }}
-                  onClick={() => {
-                    onSearch?.(`category:${cat}`);
-                    setIsFocused(false);
-                  }}
+                  onClick={(e) => handleCategoryClick(cat, e)}
                 >
                   <div
                     className="w-10 h-10 rounded-full flex items-center justify-center mb-1"
@@ -263,20 +260,15 @@ export function FoodSearch({
           </div>
         )}
 
-        {showAlphabet && (!inputValue.trim() || suggestions.length === 0) && (
-          <div className="p-3 border-t border-gray-100">
-            <div className="text-xs text-gray-500 mb-2 flex items-center gap-1">
-              <ChevronRight size={12} /> 按拼音首字母
-            </div>
+        {showAlphabet && (
+          <div className="pt-3 mt-3 border-t border-gray-100">
+            <div className="text-xs text-gray-500 mb-2">按拼音首字母</div>
             <div className="flex flex-wrap gap-1">
               {ALPHABET_INDEX.map((letter) => (
                 <Tag
                   key={letter}
                   className="cursor-pointer hover:bg-blue-50 transition-colors m-0"
-                  onClick={() => {
-                    onSearch?.(`initial:${letter}`);
-                    setIsFocused(false);
-                  }}
+                  onClick={(e) => handleAlphabetClick(letter, e)}
                 >
                   {letter}
                 </Tag>
@@ -290,34 +282,31 @@ export function FoodSearch({
 
   return (
     <div className={`relative ${className}`}>
-      <Popover
-        content={renderDropdownContent()}
-        trigger="focus"
-        open={isFocused}
-        onOpenChange={(open) => {
-          if (!open) {
-            setTimeout(() => setIsFocused(false), 200);
-          }
-        }}
-        placement="bottomLeft"
-        overlayInnerStyle={{ padding: 0 }}
-        overlayStyle={{ zIndex: 1000 }}
+      <AutoComplete
+        value={inputValue}
+        onChange={handleInputChange}
+        onSelect={handleSelect}
+        options={suggestions}
+        open={isDropdownOpen}
+        onOpenChange={setIsDropdownOpen}
+        dropdownRender={dropdownContent}
+        listHeight={400}
+        size={size}
+        style={{ width: '100%' }}
       >
         <Input.Search
           ref={inputRef}
           size={size}
           placeholder={placeholder}
-          value={inputValue}
-          onChange={handleInputChange}
           onSearch={handleSearch}
-          onFocus={() => setIsFocused(true)}
+          onFocus={() => setIsDropdownOpen(true)}
           allowClear
           onClear={handleClear}
           enterButton
           className="w-full"
           prefix={<Search size={18} className="text-gray-400" />}
         />
-      </Popover>
+      </AutoComplete>
     </div>
   );
 }

@@ -3,14 +3,13 @@ import { Settings, Bell, Moon, Globe, Database, Shield, Info, Trash2, Download, 
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Input';
-import { useSettingsStore, useIntakeStore, useUserStore } from '@/store';
+import { useSettingsStore, useIntakeStore } from '@/store';
 import { Modal } from '@/components/ui/Modal';
 import { ResetConfirmModal } from '@/components/ui/ResetConfirmModal';
 
 export const SettingsPage = () => {
   const { settings, updateSettings, addToast } = useSettingsStore();
   const { records, clearAllData, resetTodayData, getTodayRecords } = useIntakeStore();
-  const { user } = useUserStore();
   const [showClearModal, setShowClearModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
 
@@ -68,7 +67,7 @@ export const SettingsPage = () => {
               </div>
               <Select
                 value={settings.language}
-                onChange={(e) => updateSettings({ language: e.target.value as any })}
+                onChange={(e) => updateSettings({ language: e.target.value as 'zh-CN' | 'en' })}
                 className="w-32"
               >
                 <option value="zh-CN">简体中文</option>
@@ -150,7 +149,7 @@ export const SettingsPage = () => {
               </div>
 
               {settings.autoResetDaily && (
-                <div className="flex items-center justify-between pl-13">
+                <div className="flex items-center justify-between" style={{ marginLeft: '52px' }}>
                   <div className="flex items-center gap-2 text-sm text-gray-600">
                     <Clock className="w-4 h-4" />
                     <span>重置时间</span>
