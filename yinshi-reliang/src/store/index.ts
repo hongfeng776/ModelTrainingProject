@@ -161,6 +161,7 @@ interface AppState {
   addDietRecord: (record: Omit<DietRecord, 'id' | 'createdAt'>) => void;
   deleteDietRecord: (recordId: string) => void;
   addCustomFood: (food: Omit<Food, 'id' | 'isCustom' | 'isOfficial' | 'userId'>) => void;
+  updateCustomFood: (foodId: string, updates: Partial<Food>) => void;
   deleteCustomFood: (foodId: string) => void;
   searchFoods: (keyword: string, category?: FoodCategory) => Food[];
   getSearchSuggestions: (keyword: string, limit?: number) => { value: string; label: string; category: string; isOfficial: boolean }[];

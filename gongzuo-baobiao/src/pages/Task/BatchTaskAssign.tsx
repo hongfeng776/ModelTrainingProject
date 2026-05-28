@@ -90,18 +90,55 @@ const BatchTaskAssign = () => {
     return mockProjects.filter((p) => p.status === 'active');
   }, []);
 
-  const getDepartmentUsers = (deptId: number) => {
-    return activeUsers.filter((u) => u.departmentId === deptId);
+  const flattenedDepartments = useMemo(() => {
+    const flattenDepartments = (
+      depts: typeof mockDepartments,
+      level: number = 0
+    ): Array<{ id: number; name: string; level: number }> => {
+      const result: Array<{ id: number; name: string; level: number }> = [];
+      depts.forEach((dept) => {
+        result.push({ id: dept.id, name: dept.name, level });
+        if (dept.children && dept.children.length > 0) {
+          result.push(...flattenDepartments(dept.children, level + 1));
+        }
+      });
+      return result;
+    };
+    return flattenDepartments(mockDepartments);
+  }, []);
+
+  const getAllDepartmentIds = (deptId: number): number[] => {
+    const findDept = (
+      depts: typeof mockDepartments
+    ): typeof mockDepartments[0] | null => {
+      for (const dept of depts) {
+        if (dept.id === deptId) return dept;
+        if (dept.children) {
+          const found = findDept(dept.children);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+
+    const collectIds = (dept: typeof mockDepartments[0]): number[] => {
+      const ids = [dept.id];
+      if (dept.children) {
+        dept.children.forEach((child) => {
+          ids.push(...collectIds(child));
+        });
+      }
+      return ids;
+    };
+
+    const dept = findDept(mockDepartments);
+    if (!dept) return [deptId];
+    return collectIds(dept);
   };
 
-  const getAllDepartmentIds = (dept: typeof mockDepartments[0]): number[] => {
-    const ids = [dept.id];
-    if (dept.children) {
-      dept.children.forEach((child) => {
-        ids.push(...getAllDepartmentIds(child));
-      });
-    }
-    return ids;
+  const getDepartmentUsers = (deptId: number) => {
+    const deptIds = getAllDepartmentIds(deptId);
+    return activeUsers.filter((u) => deptIds.includes(u.departmentId));
   };
 
   const getTargetUserIds = () => {
@@ -109,12 +146,9 @@ const BatchTaskAssign = () => {
       return selectedUserIds;
     } else {
       if (!selectedDepartmentId) return [];
-      const deptIds: number[] = [];
-      mockDepartments.forEach((dept) => {
-        deptIds.push(...getAllDepartmentIds(dept));
-      });
+      const deptIds = getAllDepartmentIds(Number(selectedDepartmentId));
       return activeUsers
-        .filter((u) => deptIds.includes(u.departmentId) && u.departmentId === Number(selectedDepartmentId))
+        .filter((u) => deptIds.includes(u.departmentId))
         .map((u) => u.id);
     }
   };
@@ -432,14 +466,10 @@ const BatchTaskAssign = () => {
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="">请选择部门</option>
-                    {mockDepartments.map((dept) => (
-                      <optgroup key={dept.id} label={dept.name}>
-                        {dept.children?.map((child) => (
-                          <option key={child.id} value={child.id}>
-                            {child.name}
-                          </option>
-                        ))}
-                      </optgroup>
+                    {flattenedDepartments.map((dept) => (
+                      <option key={dept.id} value={dept.id}>
+                        {'　'.repeat(dept.level)}└ {dept.name}
+                      </option>
                     ))}
                   </select>
                   {selectedDepartmentId && (
@@ -688,14 +718,10 @@ const BatchTaskAssign = () => {
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       <option value="">请选择部门</option>
-                      {mockDepartments.map((dept) => (
-                        <optgroup key={dept.id} label={dept.name}>
-                          {dept.children?.map((child) => (
-                            <option key={child.id} value={child.id}>
-                              {child.name}
-                            </option>
-                          ))}
-                        </optgroup>
+                      {flattenedDepartments.map((dept) => (
+                        <option key={dept.id} value={dept.id}>
+                          {'　'.repeat(dept.level)}└ {dept.name}
+                        </option>
                       ))}
                     </select>
                     {selectedDepartmentId && (
