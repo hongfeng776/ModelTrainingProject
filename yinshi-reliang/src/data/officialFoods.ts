@@ -1,4 +1,4 @@
-import { Food, FoodCategory, FOOD_CATEGORY_META } from '@/types';
+import { Food, FoodCategory, FOOD_CATEGORY_META, UnitConversion } from '@/types';
 
 interface FoodTemplate {
   baseName: string;
@@ -16,6 +16,12 @@ interface FoodTemplate {
   baseIron?: number;
   aliases?: string[];
   imagePrompt?: string;
+  defaultUnit?: string;
+  unitConversions?: UnitConversion[];
+  baseWeightPerUnit?: number;
+  minQuantity?: number;
+  maxQuantity?: number;
+  warningThreshold?: number;
 }
 
 const processingVariants = [
@@ -33,6 +39,243 @@ const brandPrefixes = [
   '', '有机', '无公害', '绿色', '野生', '散养', '农家', '进口',
   '优质', '精选', '特级', '一级', '普通',
 ];
+
+const categoryDefaultUnits: Record<string, {
+  defaultUnit: string;
+  unitConversions: UnitConversion[];
+  minQuantity: number;
+  maxQuantity: number;
+  warningThreshold: number;
+}> = {
+  '主食': {
+    defaultUnit: 'g',
+    unitConversions: [
+      { unit: 'g', toGram: 1 },
+      { unit: 'kg', toGram: 1000 },
+      { unit: 'bowl', toGram: 200 },
+      { unit: 'plate', toGram: 150 },
+      { unit: 'piece', toGram: 100 },
+    ],
+    minQuantity: 10,
+    maxQuantity: 1000,
+    warningThreshold: 500,
+  },
+  '蔬菜': {
+    defaultUnit: 'g',
+    unitConversions: [
+      { unit: 'g', toGram: 1 },
+      { unit: 'kg', toGram: 1000 },
+      { unit: 'piece', toGram: 150 },
+      { unit: 'plate', toGram: 200 },
+      { unit: 'bowl', toGram: 250 },
+    ],
+    minQuantity: 10,
+    maxQuantity: 1500,
+    warningThreshold: 800,
+  },
+  '肉类': {
+    defaultUnit: 'g',
+    unitConversions: [
+      { unit: 'g', toGram: 1 },
+      { unit: 'kg', toGram: 1000 },
+      { unit: 'piece', toGram: 100 },
+      { unit: 'slice', toGram: 30 },
+      { unit: 'portion', toGram: 150 },
+    ],
+    minQuantity: 5,
+    maxQuantity: 600,
+    warningThreshold: 300,
+  },
+  '水产': {
+    defaultUnit: 'g',
+    unitConversions: [
+      { unit: 'g', toGram: 1 },
+      { unit: 'kg', toGram: 1000 },
+      { unit: 'piece', toGram: 200 },
+      { unit: 'portion', toGram: 150 },
+    ],
+    minQuantity: 10,
+    maxQuantity: 800,
+    warningThreshold: 400,
+  },
+  '水果': {
+    defaultUnit: 'g',
+    unitConversions: [
+      { unit: 'g', toGram: 1 },
+      { unit: 'kg', toGram: 1000 },
+      { unit: 'piece', toGram: 150 },
+      { unit: 'cup', toGram: 150 },
+      { unit: 'portion', toGram: 100 },
+    ],
+    minQuantity: 10,
+    maxQuantity: 1000,
+    warningThreshold: 500,
+  },
+  '零食': {
+    defaultUnit: 'g',
+    unitConversions: [
+      { unit: 'g', toGram: 1 },
+      { unit: 'piece', toGram: 15 },
+      { unit: 'portion', toGram: 30 },
+      { unit: 'bag', toGram: 100 },
+    ],
+    minQuantity: 1,
+    maxQuantity: 300,
+    warningThreshold: 150,
+  },
+  '饮品': {
+    defaultUnit: 'ml',
+    unitConversions: [
+      { unit: 'ml', toGram: 1 },
+      { unit: 'l', toGram: 1000 },
+      { unit: 'cup', toGram: 250 },
+      { unit: 'bottle', toGram: 500 },
+      { unit: 'spoon', toGram: 15 },
+    ],
+    minQuantity: 10,
+    maxQuantity: 2000,
+    warningThreshold: 1000,
+  },
+  '调味品': {
+    defaultUnit: 'g',
+    unitConversions: [
+      { unit: 'g', toGram: 1 },
+      { unit: 'spoon', toGram: 5 },
+      { unit: 'ml', toGram: 1 },
+    ],
+    minQuantity: 1,
+    maxQuantity: 100,
+    warningThreshold: 50,
+  },
+};
+
+const specialFoodUnits: Record<string, {
+  defaultUnit: string;
+  unitConversions: UnitConversion[];
+  baseWeightPerUnit: number;
+  minQuantity: number;
+  maxQuantity: number;
+  warningThreshold: number;
+}> = {
+  '鸡蛋': {
+    defaultUnit: 'piece',
+    unitConversions: [
+      { unit: 'piece', toGram: 50 },
+      { unit: 'g', toGram: 1 },
+      { unit: 'kg', toGram: 1000 },
+    ],
+    baseWeightPerUnit: 50,
+    minQuantity: 1,
+    maxQuantity: 10,
+    warningThreshold: 4,
+  },
+  '鸭蛋': {
+    defaultUnit: 'piece',
+    unitConversions: [
+      { unit: 'piece', toGram: 70 },
+      { unit: 'g', toGram: 1 },
+    ],
+    baseWeightPerUnit: 70,
+    minQuantity: 1,
+    maxQuantity: 10,
+    warningThreshold: 3,
+  },
+  '苹果': {
+    defaultUnit: 'piece',
+    unitConversions: [
+      { unit: 'piece', toGram: 180 },
+      { unit: 'g', toGram: 1 },
+      { unit: 'kg', toGram: 1000 },
+    ],
+    baseWeightPerUnit: 180,
+    minQuantity: 1,
+    maxQuantity: 10,
+    warningThreshold: 5,
+  },
+  '香蕉': {
+    defaultUnit: 'piece',
+    unitConversions: [
+      { unit: 'piece', toGram: 120 },
+      { unit: 'g', toGram: 1 },
+    ],
+    baseWeightPerUnit: 120,
+    minQuantity: 1,
+    maxQuantity: 10,
+    warningThreshold: 5,
+  },
+  '面包': {
+    defaultUnit: 'slice',
+    unitConversions: [
+      { unit: 'slice', toGram: 35 },
+      { unit: 'piece', toGram: 60 },
+      { unit: 'g', toGram: 1 },
+    ],
+    baseWeightPerUnit: 35,
+    minQuantity: 1,
+    maxQuantity: 20,
+    warningThreshold: 8,
+  },
+  '牛奶': {
+    defaultUnit: 'ml',
+    unitConversions: [
+      { unit: 'ml', toGram: 1.03 },
+      { unit: 'cup', toGram: 257 },
+      { unit: 'bottle', toGram: 250 },
+      { unit: 'l', toGram: 1030 },
+    ],
+    baseWeightPerUnit: 250,
+    minQuantity: 50,
+    maxQuantity: 1500,
+    warningThreshold: 750,
+  },
+  '米饭': {
+    defaultUnit: 'bowl',
+    unitConversions: [
+      { unit: 'bowl', toGram: 200 },
+      { unit: 'g', toGram: 1 },
+      { unit: 'plate', toGram: 150 },
+    ],
+    baseWeightPerUnit: 200,
+    minQuantity: 50,
+    maxQuantity: 800,
+    warningThreshold: 500,
+  },
+  '馒头': {
+    defaultUnit: 'piece',
+    unitConversions: [
+      { unit: 'piece', toGram: 100 },
+      { unit: 'g', toGram: 1 },
+    ],
+    baseWeightPerUnit: 100,
+    minQuantity: 1,
+    maxQuantity: 10,
+    warningThreshold: 4,
+  },
+  '饺子': {
+    defaultUnit: 'piece',
+    unitConversions: [
+      { unit: 'piece', toGram: 25 },
+      { unit: 'g', toGram: 1 },
+      { unit: 'bowl', toGram: 300 },
+      { unit: 'plate', toGram: 250 },
+    ],
+    baseWeightPerUnit: 25,
+    minQuantity: 1,
+    maxQuantity: 50,
+    warningThreshold: 25,
+  },
+  '包子': {
+    defaultUnit: 'piece',
+    unitConversions: [
+      { unit: 'piece', toGram: 100 },
+      { unit: 'g', toGram: 1 },
+    ],
+    baseWeightPerUnit: 100,
+    minQuantity: 1,
+    maxQuantity: 15,
+    warningThreshold: 6,
+  },
+};
 
 const stapleFoodTemplates: FoodTemplate[] = [
   { baseName: '大米', pinyin: 'dami', category: '主食', baseCalories: 346, baseProtein: 7.4, baseFat: 0.8, baseCarbs: 77.9, baseFiber: 0.7, baseCalcium: 13, baseIron: 2.3, aliases: ['白米', '粳米'] },
@@ -393,6 +636,13 @@ function roundTo(num: number, decimals: number = 1): number {
   return Number(num.toFixed(decimals));
 }
 
+function getFoodUnitConfig(baseName: string, category: FoodCategory) {
+  if (specialFoodUnits[baseName]) {
+    return specialFoodUnits[baseName];
+  }
+  return categoryDefaultUnits[category] || categoryDefaultUnits['主食'];
+}
+
 function generateOfficialFoods(): Food[] {
   const foods: Food[] = [];
   const imagePrompts: Record<string, string> = {
@@ -427,6 +677,11 @@ function generateOfficialFoods(): Food[] {
         const encodedPrompt = encodeURIComponent(`${displayName} ${imagePrompt}`);
         const imageUrl = `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodedPrompt}&image_size=square`;
 
+        const unitConfig = getFoodUnitConfig(baseName, template.category);
+        const defaultUnit = unitConfig.defaultUnit;
+        const baseUnitConversion = unitConfig.unitConversions.find(u => u.unit === defaultUnit);
+        const baseWeightPerUnit = baseUnitConversion?.toGram || 1;
+
         const food: Food = {
           id,
           name: displayName,
@@ -445,6 +700,12 @@ function generateOfficialFoods(): Food[] {
           iron: template.baseIron !== undefined ? roundTo(template.baseIron * factor) : undefined,
           servingSize,
           unit: 'g',
+          defaultUnit,
+          unitConversions: unitConfig.unitConversions,
+          baseWeightPerUnit,
+          minQuantity: unitConfig.minQuantity,
+          maxQuantity: unitConfig.maxQuantity,
+          warningThreshold: unitConfig.warningThreshold,
           image: imageUrl,
           isCustom: false,
           isOfficial: true,

@@ -4,11 +4,18 @@ import tsconfigPaths from "vite-tsconfig-paths";
 import { traeBadgePlugin } from 'vite-plugin-trae-solo-badge';
 
 // https://vite.dev/config/
-export default defineConfig({
-  build: {
-    sourcemap: 'hidden',
-  },
-  plugins: [
+export default defineConfig(() => {
+  const randomPort = Math.floor(Math.random() * (9000 - 3000 + 1)) + 3000;
+  
+  return {
+    build: {
+      sourcemap: 'hidden',
+    },
+    server: {
+      port: randomPort,
+      open: true,
+    },
+    plugins: [
     react({
       babel: {
         plugins: [
@@ -26,5 +33,6 @@ export default defineConfig({
       autoThemeTarget: '#root'
     }), 
     tsconfigPaths()
-  ],
+    ],
+  };
 })

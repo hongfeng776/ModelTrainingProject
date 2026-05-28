@@ -1,9 +1,9 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import ReactECharts from 'echarts-for-react';
-import { Plus, Trash2, Calendar, Clock, Crown, Search } from 'lucide-react';
-import { Card, Button, Tabs, List, Tag, Modal, Select, InputNumber, message, DatePicker, Input } from 'antd';
+import { Plus, Trash2, Calendar, Clock, Crown, Search, AlertTriangle, Info } from 'lucide-react';
+import { Card, Button, Tabs, List, Tag, Modal, Select, InputNumber, message, DatePicker, Input, Alert } from 'antd';
 import { useAppStore } from '@/store';
-import { MealType, FOOD_CATEGORIES, FoodCategory, FOOD_CATEGORY_META, Food } from '@/types';
+import { MealType, FOOD_CATEGORIES, FoodCategory, FOOD_CATEGORY_META, Food, FOOD_UNITS, FoodUnit } from '@/types';
 import { FoodImage, optimizeImageUrl } from '@/components/FoodImage';
 import { quickFilterByInitial, fuzzySearchFoods } from '@/utils/search';
 import dayjs from 'dayjs';
@@ -29,6 +29,9 @@ export default function DietRecord() {
   const [selectedMeal, setSelectedMeal] = useState<MealType>('breakfast');
   const [selectedFood, setSelectedFood] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(100);
+  const [selectedUnit, setSelectedUnit] = useState<string>('g');
+  const [quantityWarning, setQuantityWarning] = useState<string | null>(null);
+  const [quantityError, setQuantityError] = useState<string | null>(null);
   const [foodSearchQuery, setFoodSearchQuery] = useState('');
   const [foodCategoryFilter, setFoodCategoryFilter] = useState<FoodCategory | 'all'>('all');
   const [foodInitialFilter, setFoodInitialFilter] = useState<string>('');
@@ -77,6 +80,67 @@ export default function DietRecord() {
   const selectedFoodData = useMemo(() => {
     return selectedFood ? getFoodById(selectedFood) : undefined;
   }, [selectedFood, getFoodById]);
+
+  const availableUnits = useMemo(() => {
+    if (!selectedFoodData) return FOOD_UNITS.filter(u => u.value === 'g' || u.value === 'ml');
+    if (selectedFoodData.unitConversions && selectedFoodData.unitConversions.length > 0) {
+      return selectedFoodData.unitConversions.map(uc => {
+        const unitInfo = FOOD_UNITS.find(u => u.value === uc.unit);
+        return unitInfo || { value: uc.unit, label: uc.unit, type: 'weight' as const, allowsDecimal: true };
+      });
+    }
+    return FOOD_UNITS.filter(u => u.value === 'g');
+  }, [selectedFoodData]);
+
+  const allowsDecimal = useMemo(() => {
+    const unitInfo = availableUnits.find(u => u.value === selectedUnit);
+    return unitInfo?.allowsDecimal ?? true;
+  }, [availableUnits, selectedUnit]);
+
+  const baseWeightInGrams = useMemo(() => {
+    if (!selectedFoodData) return quantity;
+    const conversion = selectedFoodData.unitConversions?.find(uc => uc.unit === selectedUnit);
+    if (conversion) {
+      return quantity * conversion.toGram;
+    }
+    return quantity;
+  }, [selectedFoodData, quantity, selectedUnit]);
+
+  const nutritionPreview = useMemo(() => {
+    if (!selectedFoodData) return null;
+    const multiplier = baseWeightInGrams / selectedFoodData.servingSize;
+    return {
+      calories: Math.round(selectedFoodData.calories * multiplier),
+      protein: Math.round(selectedFoodData.protein * multiplier * 10) / 10,
+      fat: Math.round(selectedFoodData.fat * multiplier * 10) / 10,
+      carbs: Math.round(selectedFoodData.carbs * multiplier * 10) / 10,
+    };
+  }, [selectedFoodData, baseWeightInGrams]);
+
+  useEffect(() => {
+    if (!selectedFoodData || !quantity) {
+      setQuantityWarning(null);
+      setQuantityError(null);
+      return;
+    }
+
+    const { minQuantity = 1, maxQuantity = 1000, warningThreshold } = selectedFoodData;
+
+    if (quantity < minQuantity) {
+      setQuantityError(`分量不能少于 ${minQuantity} ${selectedUnit}`);
+      setQuantityWarning(null);
+    } else if (quantity > maxQuantity) {
+      setQuantityError(`分量不能超过 ${maxQuantity} ${selectedUnit}`);
+      setQuantityWarning(null);
+    } else {
+      setQuantityError(null);
+      if (warningThreshold && quantity > warningThreshold) {
+        setQuantityWarning(`建议单次摄入不超过 ${warningThreshold} ${selectedUnit}，请注意控制分量`);
+      } else {
+        setQuantityWarning(null);
+      }
+    }
+  }, [selectedFoodData, quantity, selectedUnit]);
 
   const mealList = useMemo(() => {
     return getMeals();

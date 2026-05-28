@@ -15,6 +15,35 @@ export interface User {
   createdAt: string;
 }
 
+export type UnitType = 'weight' | 'count' | 'volume' | 'portion';
+
+export interface FoodUnit {
+  value: string;
+  label: string;
+  type: UnitType;
+  allowsDecimal: boolean;
+}
+
+export const FOOD_UNITS: FoodUnit[] = [
+  { value: 'g', label: '克', type: 'weight', allowsDecimal: true },
+  { value: 'kg', label: '千克', type: 'weight', allowsDecimal: true },
+  { value: 'ml', label: '毫升', type: 'volume', allowsDecimal: true },
+  { value: 'l', label: '升', type: 'volume', allowsDecimal: true },
+  { value: 'piece', label: '个', type: 'count', allowsDecimal: false },
+  { value: 'slice', label: '片', type: 'count', allowsDecimal: false },
+  { value: 'portion', label: '份', type: 'portion', allowsDecimal: false },
+  { value: 'bottle', label: '瓶', type: 'count', allowsDecimal: false },
+  { value: 'bowl', label: '碗', type: 'portion', allowsDecimal: false },
+  { value: 'cup', label: '杯', type: 'volume', allowsDecimal: true },
+  { value: 'spoon', label: '勺', type: 'portion', allowsDecimal: true },
+  { value: 'plate', label: '盘', type: 'portion', allowsDecimal: false },
+];
+
+export interface UnitConversion {
+  unit: string;
+  toGram: number;
+}
+
 export interface Food {
   id: string;
   name: string;
@@ -38,6 +67,12 @@ export interface Food {
   isOfficial?: boolean;
   dataSource?: string;
   userId?: string;
+  defaultUnit?: string;
+  unitConversions?: UnitConversion[];
+  minQuantity?: number;
+  maxQuantity?: number;
+  warningThreshold?: number;
+  baseWeightPerUnit?: number;
 }
 
 export interface Meal {
@@ -61,6 +96,9 @@ export interface DietRecordItem {
   foodImage?: string;
   quantity: number;
   unit: string;
+  originalQuantity: number;
+  originalUnit: string;
+  baseWeightInGrams: number;
   calories: number;
   protein: number;
   fat: number;
