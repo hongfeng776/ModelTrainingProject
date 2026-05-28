@@ -409,6 +409,57 @@ export const mockTimesheets: Timesheet[] = [
   },
 ];
 
+export const mockTransferRecords: import('@/types').TransferRecord[] = [
+  {
+    id: 1,
+    userId: 3,
+    userName: '张三',
+    employeeId: 'EMP0003',
+    fromDepartmentId: 5,
+    fromDepartmentName: '后端组',
+    toDepartmentId: 4,
+    toDepartmentName: '前端组',
+    transferDate: '2024-06-15',
+    transferReason: '业务调整，前端团队需要补充人力',
+    operatorId: 1,
+    operatorName: '管理员',
+    effectiveDate: '2024-06-15',
+    createdAt: '2024-06-15 10:30:00',
+  },
+  {
+    id: 2,
+    userId: 4,
+    userName: '李四',
+    employeeId: 'EMP0004',
+    fromDepartmentId: 6,
+    fromDepartmentName: '市场部',
+    toDepartmentId: 3,
+    toDepartmentName: '产品部',
+    transferDate: '2024-05-20',
+    transferReason: '个人发展规划，转岗产品设计',
+    operatorId: 1,
+    operatorName: '管理员',
+    effectiveDate: '2024-06-01',
+    createdAt: '2024-05-20 14:20:00',
+  },
+  {
+    id: 3,
+    userId: 5,
+    userName: '王五',
+    employeeId: 'EMP0005',
+    fromDepartmentId: 4,
+    fromDepartmentName: '前端组',
+    toDepartmentId: 5,
+    toDepartmentName: '后端组',
+    transferDate: '2024-04-10',
+    transferReason: '技术能力全面，后端项目急需支持',
+    operatorId: 1,
+    operatorName: '管理员',
+    effectiveDate: '2024-04-15',
+    createdAt: '2024-04-10 09:15:00',
+  },
+];
+
 export const mockMenuItems = [
   {
     key: 'dashboard',

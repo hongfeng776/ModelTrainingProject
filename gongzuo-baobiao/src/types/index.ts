@@ -196,3 +196,20 @@ export interface PermissionGroup {
   name: string;
   permissions: PermissionItem[];
 }
+
+export interface TransferRecord {
+  id: number;
+  userId: number;
+  userName: string;
+  employeeId: string;
+  fromDepartmentId: number | null;
+  fromDepartmentName: string;
+  toDepartmentId: number;
+  toDepartmentName: string;
+  transferDate: string;
+  transferReason: string;
+  operatorId: number;
+  operatorName: string;
+  effectiveDate: string;
+  createdAt: string;
+}
