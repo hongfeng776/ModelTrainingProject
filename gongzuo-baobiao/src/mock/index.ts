@@ -1095,6 +1095,7 @@ export const mockMenuItems = [
       { key: 'task', label: '任务统计', path: '/statistics/task' },
       { key: 'personal', label: '个人数据统计', path: '/statistics/personal' },
       { key: 'department', label: '部门数据汇总', path: '/statistics/department' },
+      { key: 'query', label: '基础数据查询', path: '/statistics/query' },
     ],
   },
   {

@@ -19,6 +19,7 @@ import WorkhourStatistics from '@/pages/Statistics/Workhour';
 import TaskStatistics from '@/pages/Statistics/Task';
 import PersonalStats from '@/pages/Statistics/PersonalStats';
 import DepartmentStats from '@/pages/Statistics/DepartmentStats';
+import QueryDetail from '@/pages/Statistics/QueryDetail';
 import ReportTemplates from '@/pages/Report/Templates';
 import ReportGenerate from '@/pages/Report/Generate';
 import ChartsVisualization from '@/pages/Visualization/Charts';
@@ -60,6 +61,7 @@ const router = createBrowserRouter([
       { path: 'statistics/task', element: <TaskStatistics /> },
       { path: 'statistics/personal', element: <PersonalStats /> },
       { path: 'statistics/department', element: <DepartmentStats /> },
+      { path: 'statistics/query', element: <QueryDetail /> },
       { path: 'report/templates', element: <ReportTemplates /> },
       { path: 'report/generate', element: <ReportGenerate /> },
       { path: 'visualization/charts', element: <ChartsVisualization /> },
