@@ -18,16 +18,25 @@ export interface User {
 export interface Food {
   id: string;
   name: string;
+  pinyin?: string;
+  alias?: string[];
   category: string;
   calories: number;
   protein: number;
   fat: number;
   carbs: number;
   fiber?: number;
+  cholesterol?: number;
+  sodium?: number;
+  potassium?: number;
+  calcium?: number;
+  iron?: number;
   servingSize: number;
   unit: string;
   image?: string;
   isCustom?: boolean;
+  isOfficial?: boolean;
+  dataSource?: string;
   userId?: string;
 }
 
@@ -125,17 +134,28 @@ export interface MealDistribution {
 }
 
 export const FOOD_CATEGORIES = [
-  '谷薯类',
-  '蔬菜类',
-  '水果类',
-  '肉蛋类',
-  '奶制品',
-  '豆制品',
-  '坚果类',
-  '油脂类',
-  '饮料类',
-  '调味品类',
-];
+  '主食',
+  '蔬菜',
+  '肉类',
+  '水产',
+  '水果',
+  '零食',
+  '饮品',
+  '调味品',
+] as const;
+
+export type FoodCategory = typeof FOOD_CATEGORIES[number];
+
+export const FOOD_CATEGORY_META: Record<FoodCategory, { icon: string; color: string; description: string }> = {
+  '主食': { icon: '🍚', color: 'bg-amber-100 text-amber-800', description: '谷薯类及主食制品' },
+  '蔬菜': { icon: '🥬', color: 'bg-green-100 text-green-800', description: '新鲜蔬菜及菌菇' },
+  '肉类': { icon: '🥩', color: 'bg-red-100 text-red-800', description: '畜禽肉及蛋类' },
+  '水产': { icon: '🐟', color: 'bg-blue-100 text-blue-800', description: '鱼虾蟹贝等水产品' },
+  '水果': { icon: '🍎', color: 'bg-pink-100 text-pink-800', description: '新鲜水果及干果' },
+  '零食': { icon: '🍪', color: 'bg-orange-100 text-orange-800', description: '零食、糕点、糖果' },
+  '饮品': { icon: '🥤', color: 'bg-cyan-100 text-cyan-800', description: '饮料、奶类、酒类' },
+  '调味品': { icon: '🧂', color: 'bg-stone-100 text-stone-800', description: '调料、酱料、油脂' },
+};
 
 export const ACTIVITY_LEVELS = [
   { value: 1.2, label: '久坐不动', description: '几乎不运动' },

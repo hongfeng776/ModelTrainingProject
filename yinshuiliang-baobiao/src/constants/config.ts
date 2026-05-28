@@ -1,4 +1,4 @@
-import { WaterType } from '@/types';
+import { WaterType, PeriodSlot } from '@/types';
 
 export const APP_CONFIG = {
   name: '饮水健康统计',
@@ -50,7 +50,31 @@ export const DEFAULT_HOURLY_DISTRIBUTION = {
   22: 50,
 };
 
+export const DEFAULT_PERIOD_SLOTS: PeriodSlot[] = [
+  { key: 'morning', label: '早晨', timeRange: '6:00 - 9:00', targetMl: 400 },
+  { key: 'forenoon', label: '上午', timeRange: '9:00 - 12:00', targetMl: 500 },
+  { key: 'afternoon', label: '下午', timeRange: '12:00 - 18:00', targetMl: 600 },
+  { key: 'evening', label: '晚间', timeRange: '18:00 - 22:00', targetMl: 500 },
+];
+
 export const WEEKDAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
+export const DEFAULT_WEEKLY_DAILY_TARGETS = [
+  { dayOfWeek: 1, targetMl: 2000, enabled: false },
+  { dayOfWeek: 2, targetMl: 2000, enabled: false },
+  { dayOfWeek: 3, targetMl: 2000, enabled: false },
+  { dayOfWeek: 4, targetMl: 2000, enabled: false },
+  { dayOfWeek: 5, targetMl: 2000, enabled: false },
+  { dayOfWeek: 6, targetMl: 2000, enabled: false },
+  { dayOfWeek: 0, targetMl: 2000, enabled: false },
+];
+
+export const CUSTOM_PERIOD_CONFIG = {
+  minTime: 0,
+  maxTime: 24,
+  defaultDuration: 3,
+  maxPeriods: 8,
+};
 
 export const MONTHS = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
 

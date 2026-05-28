@@ -65,6 +65,8 @@ export interface Department {
   parentId: number | null;
   leader: string;
   description: string;
+  establishedDate?: string;
+  remarks?: string;
   children?: Department[];
 }
 

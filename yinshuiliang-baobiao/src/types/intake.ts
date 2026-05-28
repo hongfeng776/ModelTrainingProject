@@ -17,18 +17,39 @@ export interface IntakeRecord {
   updatedAt: Date;
 }
 
+export type PeriodSlotKey = 'morning' | 'forenoon' | 'afternoon' | 'evening';
+
+export interface PeriodSlot {
+  key: PeriodSlotKey | string;
+  label: string;
+  timeRange: string;
+  targetMl: number;
+  isCustom?: boolean;
+}
+
+export interface DailyGoalOverride {
+  dayOfWeek: number;
+  targetMl: number;
+  enabled: boolean;
+}
+
 export interface WaterGoal {
   id: string;
   userId: string;
   name: string;
   description?: string;
   dailyTargetMl: number;
+  weeklyTargetMl?: number;
+  periodSlots: PeriodSlot[];
   hourlyDistribution: HourlyDistribution;
   isActive: boolean;
   startDate: Date;
   endDate?: Date;
   createdAt: Date;
   updatedAt: Date;
+  goalType: 'fixed' | 'custom';
+  weeklyDailyTargets?: DailyGoalOverride[];
+  allowCustomPeriods?: boolean;
 }
 
 export interface HourlyDistribution {

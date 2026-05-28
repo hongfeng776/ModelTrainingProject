@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { IntakeRecord, WaterGoal, Reminder, WaterTemplate, DailyStats, WaterType, DataSource, IntakeFilter } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
-import { APP_CONFIG, DEFAULT_HOURLY_DISTRIBUTION } from '@/constants/config';
+import { APP_CONFIG, DEFAULT_HOURLY_DISTRIBUTION, DEFAULT_PERIOD_SLOTS, DEFAULT_WEEKLY_DAILY_TARGETS } from '@/constants/config';
 import { formatDate, getTodayStart, getTodayEnd } from '@/utils/date';
 import { calculateDailyStats } from '@/utils/health';
 
@@ -166,6 +166,9 @@ export const useIntakeStore = create<IntakeStore>()(
           userId: 'current-user',
           createdAt: new Date(),
           updatedAt: new Date(),
+          goalType: goal.goalType || 'fixed',
+          weeklyDailyTargets: goal.weeklyDailyTargets || DEFAULT_WEEKLY_DAILY_TARGETS.map(t => ({ ...t })),
+          allowCustomPeriods: goal.allowCustomPeriods || false,
         };
         set((state) => ({
           goals: [...state.goals, newGoal],
@@ -311,11 +314,16 @@ export const useIntakeStore = create<IntakeStore>()(
           name: '日常饮水目标',
           description: '标准每日饮水目标',
           dailyTargetMl: 2000,
+          weeklyTargetMl: 14000,
+          periodSlots: DEFAULT_PERIOD_SLOTS,
           hourlyDistribution: DEFAULT_HOURLY_DISTRIBUTION,
           isActive: true,
           startDate: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
           createdAt: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
           updatedAt: new Date(),
+          goalType: 'fixed',
+          weeklyDailyTargets: DEFAULT_WEEKLY_DAILY_TARGETS.map(t => ({ ...t })),
+          allowCustomPeriods: false,
         };
         
         const defaultReminders: Reminder[] = [
