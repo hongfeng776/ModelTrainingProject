@@ -107,6 +107,10 @@ const StaffList = () => {
     transferReason: '',
     effectiveDate: new Date().toISOString().split('T')[0],
   });
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletingUser, setDeletingUser] = useState<User | null>(null);
+  const [showReinstateModal, setShowReinstateModal] = useState(false);
+  const [reinstatingUserId, setReinstatingUserId] = useState<number | null>(null);
 
   const flattenDepartments = (depts: Department[]): Department[] => {
     const result: Department[] = [];
@@ -369,27 +373,51 @@ const StaffList = () => {
     setResigningUser(null);
   };
 
-  const handleDelete = (userId: number) => {
+  const openDeleteModal = (userId: number) => {
     const user = users.find((u) => u.id === userId);
     if (user && user.status !== 'resigned') {
       alert('在职员工不能删除，请先办理离职归档');
       return;
     }
-    if (confirm('确定要删除该员工档案吗？此操作不可恢复。')) {
-      setUsers((prev) => prev.filter((u) => u.id !== userId));
+    setDeletingUser(user || null);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = () => {
+    if (deletingUser) {
+      setUsers((prev) => prev.filter((u) => u.id !== deletingUser.id));
+      setShowDeleteModal(false);
+      setDeletingUser(null);
     }
   };
 
-  const handleReinstate = (userId: number) => {
-    if (confirm('确定要恢复该员工的在职状态吗？')) {
+  const cancelDelete = () => {
+    setShowDeleteModal(false);
+    setDeletingUser(null);
+  };
+
+  const openReinstateModal = (userId: number) => {
+    setReinstatingUserId(userId);
+    setShowReinstateModal(true);
+  };
+
+  const confirmReinstate = () => {
+    if (reinstatingUserId) {
       setUsers((prev) =>
         prev.map((u) =>
-          u.id === userId
+          u.id === reinstatingUserId
             ? { ...u, status: 'active', resignationDate: undefined }
             : u
         )
       );
     }
+    setShowReinstateModal(false);
+    setReinstatingUserId(null);
+  };
+
+  const cancelReinstate = () => {
+    setShowReinstateModal(false);
+    setReinstatingUserId(null);
   };
 
   const userTransferHistory = historyUserId
@@ -897,7 +925,7 @@ const StaffList = () => {
                       )}
                       {user.status === 'resigned' && (
                         <button
-                          onClick={() => handleReinstate(user.id)}
+                          onClick={() => openReinstateModal(user.id)}
                           className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded"
                           title="恢复在职"
                         >
@@ -912,7 +940,7 @@ const StaffList = () => {
                         <History className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => handleDelete(user.id)}
+                        onClick={() => openDeleteModal(user.id)}
                         className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"
                         title="删除档案"
                       >
@@ -1484,6 +1512,69 @@ const StaffList = () => {
               >
                 关闭
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showDeleteModal && deletingUser && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md">
+            <div className="text-center">
+              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <AlertCircle className="w-8 h-8 text-red-500" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">确认删除员工档案</h3>
+              <p className="text-gray-500 mb-2">
+                确定要删除「{deletingUser.realName}」的员工档案吗？
+              </p>
+              <p className="text-sm text-red-500 mb-6">
+                此操作不可恢复，删除后该员工的所有档案数据将被永久删除。
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={cancelDelete}
+                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
+                >
+                  取消
+                </button>
+                <button
+                  onClick={confirmDelete}
+                  className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+                >
+                  确认删除
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showReinstateModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md">
+            <div className="text-center">
+              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <UserCheck className="w-8 h-8 text-green-500" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">确认恢复在职状态</h3>
+              <p className="text-gray-500 mb-6">
+                确定要将该员工恢复为在职状态吗？
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={cancelReinstate}
+                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
+                >
+                  取消
+                </button>
+                <button
+                  onClick={confirmReinstate}
+                  className="flex-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600"
+                >
+                  确认恢复
+                </button>
+              </div>
             </div>
           </div>
         </div>
