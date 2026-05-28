@@ -229,6 +229,9 @@ export default function DietRecord() {
     setAddModalVisible(false);
     setSelectedFood('');
     setQuantity(100);
+    setSelectedUnit('g');
+    setQuantityWarning(null);
+    setQuantityError(null);
   };
 
   const handleDeleteItem = (mealType: MealType, itemId: string) => {
@@ -355,8 +358,15 @@ export default function DietRecord() {
                       }
                       description={
                         <div className="flex items-center gap-4 text-sm text-gray-500">
-                          <span>
-                            {item.quantity} {item.unit}
+                          <span className="flex items-center gap-1">
+                            <span className="font-medium">
+                              {item.originalQuantity ?? item.quantity} {item.originalUnit ?? item.unit}
+                            </span>
+                            {item.originalUnit && item.originalUnit !== 'g' && (
+                              <span className="text-gray-400 text-xs">
+                                (= {item.baseWeightInGrams?.toFixed(1) ?? item.quantity}g)
+                              </span>
+                            )}
                           </span>
                           <span>蛋白质 {item.protein}g</span>
                           <span>脂肪 {item.fat}g</span>
@@ -583,14 +593,48 @@ export default function DietRecord() {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">食用量</label>
-            <InputNumber
-              value={quantity}
-              onChange={(value) => value && setQuantity(value)}
-              className="w-full"
-              size="large"
-              min={1}
-              addonAfter={selectedFoodData?.unit || 'g'}
-            />
+            <div className="flex gap-2">
+              <InputNumber
+                value={quantity}
+                onChange={(value) => value !== null && setQuantity(Number(value))}
+                className="flex-1"
+                size="large"
+                min={selectedFoodData?.minQuantity || 1}
+                max={selectedFoodData?.maxQuantity || 99999}
+                step={allowsDecimal ? 0.1 : 1}
+                precision={allowsDecimal ? 1 : 0}
+                status={quantityError ? 'error' : undefined}
+              />
+              <Select
+                value={selectedUnit}
+                onChange={(value) => setSelectedUnit(value)}
+                className="w-28"
+                size="large"
+                disabled={!selectedFoodData}
+              >
+                {availableUnits.map((unit) => (
+                  <Option key={unit.value} value={unit.value}>
+                    {unit.label}
+                  </Option>
+                ))}
+              </Select>
+            </div>
+            {quantityError && (
+              <div className="mt-2 flex items-center gap-1 text-red-500 text-sm">
+                <AlertTriangle size={14} />
+                {quantityError}
+              </div>
+            )}
+            {quantityWarning && (
+              <Alert
+                message={quantityWarning}
+                type="warning"
+                showIcon
+                icon={<AlertTriangle size={14} />}
+                className="mt-2"
+                style={{ padding: '8px 12px', fontSize: '13px' }}
+              />
+            )}
           </div>
 
           {selectedFoodData && (
@@ -608,6 +652,10 @@ export default function DietRecord() {
                     <Tag color={FOOD_CATEGORY_META[selectedFoodData.category as FoodCategory]?.color}>
                       {selectedFoodData.category}
                     </Tag>
+                  </div>
+                  <div className="text-xs text-gray-500 mb-2 flex items-center gap-1">
+                    <Info size={12} />
+                    每 {selectedFoodData.servingSize}{selectedFoodData.unit} 营养成分
                   </div>
                   <div className="grid grid-cols-4 gap-2 text-sm">
                     <div>
@@ -627,17 +675,33 @@ export default function DietRecord() {
                       <p className="font-semibold text-purple-600">{selectedFoodData.carbs}g</p>
                     </div>
                   </div>
-                  <div className="mt-2 pt-2 border-t border-emerald-200">
-                    <p className="text-sm text-gray-600">
-                      预计摄入 ({quantity}{selectedFoodData.unit}):{' '}
-                      <span className="font-semibold text-emerald-600 text-lg">
-                        {Math.round(
-                          selectedFoodData.calories * (quantity / selectedFoodData.servingSize)
-                        )}
-                      </span>{' '}
-                      kcal
-                    </p>
-                  </div>
+                  {nutritionPreview && (
+                    <div className="mt-3 pt-3 border-t border-emerald-200">
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-sm text-gray-600">
+                          本次摄入 ({quantity} {selectedUnit} = <span className="text-emerald-600 font-medium">{baseWeightInGrams.toFixed(1)}g</span>):
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-4 gap-2 text-sm">
+                        <div className="bg-white rounded-lg p-2 text-center">
+                          <span className="text-gray-500 text-xs">热量</span>
+                          <p className="font-bold text-orange-600 text-lg">{nutritionPreview.calories} <span className="text-xs font-normal">kcal</span></p>
+                        </div>
+                        <div className="bg-white rounded-lg p-2 text-center">
+                          <span className="text-gray-500 text-xs">蛋白质</span>
+                          <p className="font-bold text-blue-600 text-lg">{nutritionPreview.protein} <span className="text-xs font-normal">g</span></p>
+                        </div>
+                        <div className="bg-white rounded-lg p-2 text-center">
+                          <span className="text-gray-500 text-xs">脂肪</span>
+                          <p className="font-bold text-amber-600 text-lg">{nutritionPreview.fat} <span className="text-xs font-normal">g</span></p>
+                        </div>
+                        <div className="bg-white rounded-lg p-2 text-center">
+                          <span className="text-gray-500 text-xs">碳水</span>
+                          <p className="font-bold text-purple-600 text-lg">{nutritionPreview.carbs} <span className="text-xs font-normal">g</span></p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

@@ -1,8 +1,8 @@
 import { useState, useMemo, useCallback } from 'react';
-import { Plus, Trash2, Database, Crown, Search, Edit3, ChefHat, X, Utensils, GripVertical, RotateCcw } from 'lucide-react';
+import { Plus, Trash2, Database, Crown, Search, Edit3, ChefHat, X, Utensils, GripVertical, RotateCcw, AlertTriangle, PlusCircle, MinusCircle } from 'lucide-react';
 import { Card, Select, Tag, Modal, Form, InputNumber, Input, Button, message, Table, Popconfirm, Statistic, Row, Col, Tooltip, Empty } from 'antd';
 import { useAppStore } from '@/store';
-import { FOOD_CATEGORIES, FOOD_CATEGORY_META, Food, FoodCategory, Meal } from '@/types';
+import { FOOD_CATEGORIES, FOOD_CATEGORY_META, Food, FoodCategory, Meal, FOOD_UNITS, UnitConversion } from '@/types';
 import { FoodImage, optimizeImageUrl } from '@/components/FoodImage';
 import { quickFilterByInitial, fuzzySearchFoods } from '@/utils/search';
 

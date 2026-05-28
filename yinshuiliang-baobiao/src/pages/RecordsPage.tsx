@@ -247,67 +247,44 @@ export const RecordsPage = () => {
                 <tr 
                   key={record.id} 
                   className={`border-t border-gray-50 transition-colors ${selectedRecords.includes(record.id) ? 'bg-primary-50' : 'hover:bg-gray-50'}`}
-                  style={{ cursor: 'pointer' }}
                   onClick={() => handleSelectRecord(record.id, !selectedRecords.includes(record.id))}
                 >
-                  <td className="py-3 px-4">
+                  <td className="py-3 px-4 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={selectedRecords.includes(record.id)}
                       onChange={(e) => { e.stopPropagation(); handleSelectRecord(record.id, e.target.checked); }}
-                      className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
-                      style={{ cursor: 'pointer' }}
+                      className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500 cursor-pointer"
                     />
                   </td>
-                  <td className="py-3 px-4">
-                    <span 
-                      className="text-xs font-mono text-gray-500"
-                      style={{ cursor: 'text' }}
-                      title={record.id}
-                    >
+                  <td className="py-3 px-4 cursor-text group/id" title={record.id}>
+                    <span className="text-xs font-mono text-gray-400 group-hover/id:text-gray-700 transition-colors">
                       {record.id.slice(0, 8)}...
                     </span>
                   </td>
-                  <td className="py-3 px-4">
-                    <span 
-                      className="text-sm text-gray-900"
-                      style={{ cursor: 'default' }}
-                    >
+                  <td className="py-3 px-4 cursor-default">
+                    <span className="text-sm text-gray-900">
                       {formatDateTime(new Date(record.intakeTime))}
                     </span>
                   </td>
-                  <td className="py-3 px-4">
-                    <span 
-                      className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700"
-                      style={{ cursor: 'help' }}
-                      title={`${getPeriodByTime(new Date(record.intakeTime))}时段`}
-                    >
+                  <td className="py-3 px-4 cursor-help" title={`${getPeriodByTime(new Date(record.intakeTime))}时段`}>
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors">
                       {getPeriodByTime(new Date(record.intakeTime))}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-right">
-                    <span 
-                      className="text-sm font-semibold text-gray-900"
-                      style={{ cursor: 'default' }}
-                    >
+                  <td className="py-3 px-4 text-right cursor-default">
+                    <span className="text-sm font-semibold text-gray-900">
                       {record.amountMl}ml
                     </span>
                   </td>
-                  <td className="py-3 px-4">
-                    <span 
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-700"
-                      style={{ cursor: 'help' }}
-                      title={WATER_TYPES.find(w => w.value === record.waterType)?.englishName}
-                    >
+                  <td className="py-3 px-4 cursor-help" title={WATER_TYPES.find(w => w.value === record.waterType)?.englishName}>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors">
                       <Droplets className="w-3 h-3" />
                       {WATER_TYPES.find(w => w.value === record.waterType)?.label}
                     </span>
                   </td>
-                  <td className="py-3 px-4">
-                    <span 
-                      className="text-sm text-gray-500"
-                      style={{ cursor: 'default' }}
-                    >
+                  <td className="py-3 px-4 cursor-default">
+                    <span className="text-sm text-gray-500">
                       {formatDateTime(new Date(record.createdAt))}
                     </span>
                   </td>
@@ -315,16 +292,14 @@ export const RecordsPage = () => {
                     <div className="flex justify-end gap-1">
                       <button
                         onClick={(e) => { e.stopPropagation(); handleEdit(record); }}
-                        className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
-                        style={{ cursor: 'pointer' }}
+                        className="p-1.5 rounded-lg transition-colors cursor-pointer hover:bg-blue-50 hover:text-blue-600"
                         title="编辑记录"
                       >
                         <Edit2 className="w-4 h-4 text-gray-500" />
                       </button>
                       <button
                         onClick={(e) => { e.stopPropagation(); handleDelete(record.id); }}
-                        className="p-1.5 hover:bg-danger-50 rounded-lg transition-colors"
-                        style={{ cursor: 'not-allowed' }}
+                        className="p-1.5 rounded-lg transition-colors cursor-pointer hover:bg-red-50"
                         title="删除记录"
                       >
                         <Trash2 className="w-4 h-4 text-danger-500" />
