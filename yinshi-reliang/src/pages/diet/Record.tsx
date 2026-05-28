@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import ReactECharts from 'echarts-for-react';
-import { Plus, Trash2, Calendar, Clock } from 'lucide-react';
-import { Card, Button, Tabs, List, Tag, Modal, Select, InputNumber, message, DatePicker } from 'antd';
+import { Plus, Trash2, Calendar, Clock, Crown, Search } from 'lucide-react';
+import { Card, Button, Tabs, List, Tag, Modal, Select, InputNumber, message, DatePicker, Input } from 'antd';
 import { useAppStore } from '@/store';
-import { MEAL_TYPES, MealType } from '@/types';
+import { MEAL_TYPES, MealType, FOOD_CATEGORIES, FoodCategory, FOOD_CATEGORY_META } from '@/types';
 import dayjs from 'dayjs';
 
 const { Option } = Select;
@@ -12,6 +12,8 @@ export default function DietRecord() {
   const {
     user,
     foods,
+    searchFoods,
+    getFoodById,
     currentDate,
     setCurrentDate,
     getMealRecords,
@@ -24,6 +26,20 @@ export default function DietRecord() {
   const [selectedMeal, setSelectedMeal] = useState<MealType>('breakfast');
   const [selectedFood, setSelectedFood] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(100);
+  const [foodSearchQuery, setFoodSearchQuery] = useState('');
+  const [foodCategoryFilter, setFoodCategoryFilter] = useState<FoodCategory | 'all'>('all');
+
+  const filteredFoodOptions = useMemo(() => {
+    const results = searchFoods(
+      foodSearchQuery,
+      foodCategoryFilter === 'all' ? undefined : foodCategoryFilter
+    );
+    return results.slice(0, 100);
+  }, [foodSearchQuery, foodCategoryFilter, searchFoods]);
+
+  const selectedFoodData = useMemo(() => {
+    return selectedFood ? getFoodById(selectedFood) : undefined;
+  }, [selectedFood, getFoodById]);
 
   const todayTotal = getTodayTotal();
 
@@ -33,7 +49,7 @@ export default function DietRecord() {
       return;
     }
 
-    const food = foods.find((f) => f.id === selectedFood);
+    const food = selectedFoodData;
     if (!food) return;
 
     const multiplier = quantity / food.servingSize;
@@ -286,30 +302,96 @@ export default function DietRecord() {
       <Modal
         title="添加食物"
         open={addModalVisible}
-        onCancel={() => setAddModalVisible(false)}
+        onCancel={() => {
+          setAddModalVisible(false);
+          setFoodSearchQuery('');
+          setFoodCategoryFilter('all');
+        }}
         onOk={handleAddFood}
         okText="添加"
         cancelText="取消"
         okButtonProps={{ className: 'bg-emerald-500 hover:bg-emerald-600' }}
+        width={600}
       >
         <div className="space-y-4 mt-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">选择食物</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">搜索食物</label>
+            <Input
+              size="large"
+              placeholder="输入食物名称、拼音或别名..."
+              value={foodSearchQuery}
+              onChange={(e) => setFoodSearchQuery(e.target.value)}
+              prefix={<Search size={18} className="text-gray-400" />}
+              allowClear
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">分类筛选</label>
+            <div className="flex flex-wrap gap-2">
+              <Tag.CheckableTag
+                checked={foodCategoryFilter === 'all'}
+                onChange={() => setFoodCategoryFilter('all')}
+                className="px-3 py-1 cursor-pointer"
+              >
+                全部
+              </Tag.CheckableTag>
+              {FOOD_CATEGORIES.map((cat) => (
+                <Tag.CheckableTag
+                  key={cat}
+                  checked={foodCategoryFilter === cat}
+                  onChange={() => setFoodCategoryFilter(cat)}
+                  className="px-3 py-1 cursor-pointer"
+                  style={{
+                    backgroundColor: foodCategoryFilter === cat 
+                      ? FOOD_CATEGORY_META[cat]?.color + '20' 
+                      : undefined,
+                    borderColor: FOOD_CATEGORY_META[cat]?.color,
+                    color: foodCategoryFilter === cat 
+                      ? FOOD_CATEGORY_META[cat]?.color 
+                      : undefined,
+                  }}
+                >
+                  {cat}
+                </Tag.CheckableTag>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              选择食物 
+              <span className="text-gray-400 font-normal ml-2">
+                (显示前 {filteredFoodOptions.length} 条结果)
+              </span>
+            </label>
             <Select
               value={selectedFood}
               onChange={(value) => setSelectedFood(value)}
               className="w-full"
               size="large"
-              showSearch
-              placeholder="搜索或选择食物"
+              placeholder="请选择食物"
+              listHeight={300}
             >
-              {foods.map((food) => (
+              {filteredFoodOptions.map((food) => (
                 <Option key={food.id} value={food.id}>
-                  {food.name} ({food.calories}kcal/{food.servingSize}{food.unit})
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      {food.name}
+                      {food.isOfficial && (
+                        <Tag color="gold" icon={<Crown size={10} />}>官方</Tag>
+                      )}
+                      {food.isCustom && <Tag color="purple">自定义</Tag>}
+                    </span>
+                    <span className="text-gray-500 text-sm">
+                      {food.calories}kcal/{food.servingSize}{food.unit}
+                    </span>
+                  </div>
                 </Option>
               ))}
             </Select>
           </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">食用量</label>
             <InputNumber
@@ -318,23 +400,59 @@ export default function DietRecord() {
               className="w-full"
               size="large"
               min={1}
-              addonAfter={
-                selectedFood ? foods.find((f) => f.id === selectedFood)?.unit || 'g' : 'g'
-              }
+              addonAfter={selectedFoodData?.unit || 'g'}
             />
           </div>
-          {selectedFood && (
-            <div className="p-3 bg-gray-50 rounded-lg">
-              <p className="text-sm text-gray-600">
-                预计摄入:{' '}
-                <span className="font-semibold text-emerald-600">
-                  {Math.round(
-                    (foods.find((f) => f.id === selectedFood)?.calories || 0) *
-                      (quantity / (foods.find((f) => f.id === selectedFood)?.servingSize || 100))
-                  )}
-                </span>{' '}
-                kcal
-              </p>
+
+          {selectedFoodData && (
+            <div className="p-4 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg border border-emerald-100">
+              <div className="flex items-start gap-3">
+                <img
+                  src={selectedFoodData.image || 'https://via.placeholder.com/48'}
+                  alt={selectedFoodData.name}
+                  className="w-12 h-12 rounded-lg object-cover"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = 'https://via.placeholder.com/48';
+                  }}
+                />
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-medium text-gray-800">{selectedFoodData.name}</span>
+                    <Tag color={FOOD_CATEGORY_META[selectedFoodData.category as FoodCategory]?.color}>
+                      {selectedFoodData.category}
+                    </Tag>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 text-sm">
+                    <div>
+                      <span className="text-gray-500">热量</span>
+                      <p className="font-semibold text-orange-600">{selectedFoodData.calories} kcal</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">蛋白质</span>
+                      <p className="font-semibold text-blue-600">{selectedFoodData.protein}g</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">脂肪</span>
+                      <p className="font-semibold text-amber-600">{selectedFoodData.fat}g</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">碳水</span>
+                      <p className="font-semibold text-purple-600">{selectedFoodData.carbs}g</p>
+                    </div>
+                  </div>
+                  <div className="mt-2 pt-2 border-t border-emerald-200">
+                    <p className="text-sm text-gray-600">
+                      预计摄入 ({quantity}{selectedFoodData.unit}):{' '}
+                      <span className="font-semibold text-emerald-600 text-lg">
+                        {Math.round(
+                          selectedFoodData.calories * (quantity / selectedFoodData.servingSize)
+                        )}
+                      </span>{' '}
+                      kcal
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </div>

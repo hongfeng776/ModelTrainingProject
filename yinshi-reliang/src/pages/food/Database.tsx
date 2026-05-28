@@ -1,29 +1,60 @@
 import { useState } from 'react';
-import { Search, Plus, X, Edit2, Trash2 } from 'lucide-react';
-import { Card, Input, Select, Tag, Modal, Form, InputNumber, Button, message, Table } from 'antd';
+import { Search, Plus, Trash2, Database, Crown } from 'lucide-react';
+import { Card, Input, Select, Tag, Modal, Form, InputNumber, Button, message, Table, Popconfirm, Statistic, Row, Col } from 'antd';
 import { useAppStore } from '@/store';
-import { FOOD_CATEGORIES, Food } from '@/types';
+import { FOOD_CATEGORIES, FOOD_CATEGORY_META, Food, FoodCategory } from '@/types';
 
 const { Option } = Select;
 
 export default function FoodDatabase() {
-  const { foods, addCustomFood } = useAppStore();
+  const { 
+    foods, 
+    addCustomFood, 
+    deleteCustomFood, 
+    searchFoods, 
+    getOfficialFoodCount, 
+    getCustomFoodCount,
+    officialFoods,
+    customFoods 
+  } = useAppStore();
+  
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [dataSource, setDataSource] = useState<'all' | 'official' | 'custom'>('all');
   const [addModalVisible, setAddModalVisible] = useState(false);
   const [form] = Form.useForm();
 
-  const filteredFoods = foods.filter((food) => {
-    const matchesSearch = food.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory === 'all' || food.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const filteredFoods = searchFoods(searchQuery, selectedCategory === 'all' ? undefined : selectedCategory as FoodCategory)
+    .filter((food) => {
+      if (dataSource === 'official') return food.isOfficial;
+      if (dataSource === 'custom') return food.isCustom;
+      return true;
+    });
 
-  const handleAddCustomFood = (values: Omit<Food, 'id' | 'isCustom' | 'userId'>) => {
-    addCustomFood(values);
+  const handleAddCustomFood = (values: any) => {
+    addCustomFood({
+      name: values.name,
+      category: values.category,
+      calories: Number(values.calories),
+      protein: Number(values.protein),
+      fat: Number(values.fat),
+      carbs: Number(values.carbs),
+      fiber: values.fiber ? Number(values.fiber) : undefined,
+      servingSize: Number(values.servingSize) || 100,
+      unit: values.unit || 'g',
+    });
     message.success('自定义食物添加成功');
     setAddModalVisible(false);
     form.resetFields();
+  };
+
+  const handleDeleteCustomFood = (foodId: string) => {
+    deleteCustomFood(foodId);
+    message.success('自定义食物已删除');
+  };
+
+  const getCategoryColor = (category: string) => {
+    return FOOD_CATEGORY_META[category as FoodCategory]?.color || '#108ee9';
   };
 
   const columns = [
@@ -44,9 +75,22 @@ export default function FoodDatabase() {
           <div>
             <div className="font-medium text-gray-800 flex items-center gap-2">
               {text}
+              {record.isOfficial && (
+                <Tag color="gold" icon={<Crown size={12} />}>官方</Tag>
+              )}
               {record.isCustom && <Tag color="purple">自定义</Tag>}
             </div>
-            <div className="text-sm text-gray-500">{record.category}</div>
+            <div className="text-sm text-gray-500 flex items-center gap-2">
+              <Tag 
+                color={getCategoryColor(record.category)} 
+                style={{ margin: 0 }}
+              >
+                {record.category}
+              </Tag>
+              {record.pinyin && (
+                <span className="text-xs text-gray-400">{record.pinyin}</span>
+              )}
+            </div>
           </div>
         </div>
       ),
@@ -77,6 +121,16 @@ export default function FoodDatabase() {
       sorter: (a: Food, b: Food) => a.carbs - b.carbs,
     },
     {
+      title: '钙/铁 (mg)',
+      key: 'minerals',
+      render: (_: any, record: Food) => (
+        <div className="text-sm">
+          <div>钙: {record.calcium || '-'}</div>
+          <div className="text-gray-400">铁: {record.iron || '-'}</div>
+        </div>
+      ),
+    },
+    {
       title: '每份量',
       key: 'serving',
       render: (_: any, record: Food) => (
@@ -85,12 +139,45 @@ export default function FoodDatabase() {
         </span>
       ),
     },
+    {
+      title: '操作',
+      key: 'actions',
+      render: (_: any, record: Food) => (
+        <div className="flex gap-2">
+          {record.isCustom && (
+            <Popconfirm
+              title="确定删除这个自定义食物吗？"
+              onConfirm={() => handleDeleteCustomFood(record.id)}
+              okText="确定"
+              cancelText="取消"
+            >
+              <Button 
+                type="text" 
+                danger 
+                size="small" 
+                icon={<Trash2 size={14} />}
+              >
+                删除
+              </Button>
+            </Popconfirm>
+          )}
+        </div>
+      ),
+    },
   ];
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-800">食物数据库</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+            <Database size={28} className="text-emerald-600" />
+            食物数据库
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            内置万级标准化食材数据，支持自定义添加
+          </p>
+        </div>
         <Button
           type="primary"
           icon={<Plus size={18} />}
@@ -101,13 +188,49 @@ export default function FoodDatabase() {
         </Button>
       </div>
 
+      <Row gutter={16} className="mb-2">
+        <Col xs={24} sm={8}>
+          <Card className="border-0 shadow-md bg-gradient-to-r from-emerald-50 to-teal-50">
+            <Statistic
+              title="总食物数"
+              value={getOfficialFoodCount() + getCustomFoodCount()}
+              suffix="条"
+              valueStyle={{ color: '#059669' }}
+              prefix={<Database size={20} />}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={8}>
+          <Card className="border-0 shadow-md bg-gradient-to-r from-amber-50 to-yellow-50">
+            <Statistic
+              title="官方食材"
+              value={getOfficialFoodCount()}
+              suffix="条"
+              valueStyle={{ color: '#d97706' }}
+              prefix={<Crown size={20} />}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={8}>
+          <Card className="border-0 shadow-md bg-gradient-to-r from-purple-50 to-indigo-50">
+            <Statistic
+              title="自定义食物"
+              value={getCustomFoodCount()}
+              suffix="条"
+              valueStyle={{ color: '#7c3aed' }}
+              prefix={<Plus size={20} />}
+            />
+          </Card>
+        </Col>
+      </Row>
+
       <Card className="border-0 shadow-md">
         <div className="flex flex-col md:flex-row gap-4 mb-6">
           <div className="flex-1 relative">
             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <Input
               size="large"
-              placeholder="搜索食物..."
+              placeholder="搜索食物名称、拼音或别名..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"
@@ -118,7 +241,7 @@ export default function FoodDatabase() {
             size="large"
             value={selectedCategory}
             onChange={setSelectedCategory}
-            className="w-full md:w-48"
+            className="w-full md:w-40"
           >
             <Option value="all">全部分类</Option>
             {FOOD_CATEGORIES.map((cat) => (
@@ -126,6 +249,16 @@ export default function FoodDatabase() {
                 {cat}
               </Option>
             ))}
+          </Select>
+          <Select
+            size="large"
+            value={dataSource}
+            onChange={setDataSource}
+            className="w-full md:w-40"
+          >
+            <Option value="all">全部来源</Option>
+            <Option value="official">官方食材</Option>
+            <Option value="custom">自定义</Option>
           </Select>
         </div>
 
@@ -143,17 +276,34 @@ export default function FoodDatabase() {
               checked={selectedCategory === cat}
               onChange={() => setSelectedCategory(cat)}
               className="px-4 py-1.5 cursor-pointer"
+              style={{
+                backgroundColor: selectedCategory === cat ? getCategoryColor(cat) + '20' : undefined,
+                borderColor: getCategoryColor(cat),
+                color: selectedCategory === cat ? getCategoryColor(cat) : undefined,
+              }}
             >
               {cat}
             </Tag.CheckableTag>
           ))}
         </div>
 
+        <div className="text-sm text-gray-500 mb-4">
+          显示 {filteredFoods.length} 条结果
+          {searchQuery && ` (搜索: "${searchQuery}")`}
+          {selectedCategory !== 'all' && ` (分类: ${selectedCategory})`}
+          {dataSource !== 'all' && ` (来源: ${dataSource === 'official' ? '官方食材' : '自定义'})`}
+        </div>
+
         <Table
           dataSource={filteredFoods}
           columns={columns}
           rowKey="id"
-          pagination={{ pageSize: 10 }}
+          pagination={{ 
+            pageSize: 10,
+            showSizeChanger: true,
+            showQuickJumper: true,
+            showTotal: (total) => `共 ${total} 条记录`,
+          }}
           className="mt-4"
         />
       </Card>

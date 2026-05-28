@@ -202,3 +202,289 @@ const seafoodTemplates: FoodTemplate[] = [
   { baseName: '鱼肚', pinyin: 'yudu', category: '水产', baseCalories: 75, baseProtein: 17.9, baseFat: 0.2, baseCarbs: 0, baseFiber: 0, baseCholesterol: 72, baseCalcium: 30, baseIron: 1.9, aliases: ['花胶', '鱼胶'] },
   { baseName: '田螺', pinyin: 'tianluo', category: '水产', baseCalories: 60, baseProtein: 11, baseFat: 0.2, baseCarbs: 3.6, baseFiber: 0, baseCholesterol: 154, baseCalcium: 156, baseIron: 19.7, aliases: ['螺丝'] },
 ];
+
+const fruitTemplates: FoodTemplate[] = [
+  { baseName: '苹果', pinyin: 'pingguo', category: '水果', baseCalories: 54, baseProtein: 0.2, baseFat: 0.2, baseCarbs: 13.5, baseFiber: 1.2, baseCalcium: 4, baseIron: 0.6, aliases: ['平安果'] },
+  { baseName: '香蕉', pinyin: 'xiangjiao', category: '水果', baseCalories: 93, baseProtein: 1.4, baseFat: 0.2, baseCarbs: 22, baseFiber: 1.2, baseCalcium: 7, baseIron: 0.4, aliases: ['甘蕉', '芭蕉'] },
+  { baseName: '橙子', pinyin: 'chengzi', category: '水果', baseCalories: 48, baseProtein: 0.8, baseFat: 0.2, baseCarbs: 11.1, baseFiber: 0.6, baseCalcium: 20, baseIron: 0.4, aliases: ['黄果', '金环'] },
+  { baseName: '橘子', pinyin: 'juzi', category: '水果', baseCalories: 51, baseProtein: 0.7, baseFat: 0.2, baseCarbs: 11.9, baseFiber: 0.4, baseCalcium: 35, baseIron: 0.2, aliases: ['桔子'] },
+  { baseName: '柠檬', pinyin: 'ningmeng', category: '水果', baseCalories: 37, baseProtein: 1.1, baseFat: 1.2, baseCarbs: 6.2, baseFiber: 1.3, baseCalcium: 101, baseIron: 0.8, aliases: ['柠果', '益母果'] },
+  { baseName: '柚子', pinyin: 'youzi', category: '水果', baseCalories: 42, baseProtein: 0.8, baseFat: 0.2, baseCarbs: 9.5, baseFiber: 0.4, baseCalcium: 4, baseIron: 0.3, aliases: ['文旦', '团圆果'] },
+  { baseName: '葡萄', pinyin: 'putao', category: '水果', baseCalories: 44, baseProtein: 0.5, baseFat: 0.2, baseCarbs: 10.3, baseFiber: 0.4, baseCalcium: 5, baseIron: 0.4, aliases: ['蒲桃', '草龙珠'] },
+  { baseName: '提子', pinyin: 'tizi', category: '水果', baseCalories: 52, baseProtein: 0.7, baseFat: 0.2, baseCarbs: 13.1, baseFiber: 0.9, baseCalcium: 8, baseIron: 0.1, aliases: ['美国葡萄'] },
+  { baseName: '草莓', pinyin: 'caomei', category: '水果', baseCalories: 32, baseProtein: 1, baseFat: 0.2, baseCarbs: 7.1, baseFiber: 1.1, baseCalcium: 18, baseIron: 1.8, aliases: ['红莓', '洋莓'] },
+  { baseName: '蓝莓', pinyin: 'lanmei', category: '水果', baseCalories: 57, baseProtein: 0.74, baseFat: 0.33, baseCarbs: 14.49, baseFiber: 2.4, baseCalcium: 6, baseIron: 0.28, aliases: ['笃斯', '越橘'] },
+  { baseName: '树莓', pinyin: 'shumei', category: '水果', baseCalories: 54, baseProtein: 1.2, baseFat: 0.7, baseCarbs: 11.9, baseFiber: 6.5, baseCalcium: 36, baseIron: 1.4, aliases: ['覆盆子', '悬钩子'] },
+  { baseName: '桑葚', pinyin: 'sangshen', category: '水果', baseCalories: 49, baseProtein: 1.6, baseFat: 0.4, baseCarbs: 13.8, baseFiber: 4.1, baseCalcium: 30, baseIron: 0.3, aliases: ['桑椹', '桑果'] },
+  { baseName: '西瓜', pinyin: 'xigua', category: '水果', baseCalories: 26, baseProtein: 0.6, baseFat: 0.1, baseCarbs: 5.8, baseFiber: 0.3, baseCalcium: 8, baseIron: 0.3, aliases: ['夏瓜', '寒瓜'] },
+  { baseName: '甜瓜', pinyin: 'tiangua', category: '水果', baseCalories: 27, baseProtein: 0.4, baseFat: 0.1, baseCarbs: 6.2, baseFiber: 0.4, baseCalcium: 14, baseIron: 0.7, aliases: ['香瓜', '甘瓜'] },
+  { baseName: '哈密瓜', pinyin: 'hamigua', category: '水果', baseCalories: 34, baseProtein: 0.5, baseFat: 0.1, baseCarbs: 7.7, baseFiber: 0.2, baseCalcium: 4, baseIron: 0.3, aliases: ['甜瓜', '雪瓜'] },
+  { baseName: '木瓜', pinyin: 'mugua', category: '水果', baseCalories: 29, baseProtein: 0.4, baseFat: 0.1, baseCarbs: 7, baseFiber: 0.8, baseCalcium: 17, baseIron: 0.2, aliases: ['番木瓜', '万寿果'] },
+  { baseName: '菠萝', pinyin: 'boluo', category: '水果', baseCalories: 44, baseProtein: 0.5, baseFat: 0.1, baseCarbs: 10.8, baseFiber: 1.3, baseCalcium: 12, baseIron: 0.6, aliases: ['凤梨', '黄梨'] },
+  { baseName: '猕猴桃', pinyin: 'mihoutao', category: '水果', baseCalories: 61, baseProtein: 0.8, baseFat: 0.6, baseCarbs: 14.5, baseFiber: 2.6, baseCalcium: 27, baseIron: 1.2, aliases: ['奇异果', '藤梨'] },
+  { baseName: '芒果', pinyin: 'mangguo', category: '水果', baseCalories: 32, baseProtein: 0.6, baseFat: 0.2, baseCarbs: 8.3, baseFiber: 1.3, baseCalcium: 15, baseIron: 0.2, aliases: ['檬果', '蜜望'] },
+  { baseName: '荔枝', pinyin: 'lizhi', category: '水果', baseCalories: 71, baseProtein: 0.9, baseFat: 0.2, baseCarbs: 16.6, baseFiber: 0.5, baseCalcium: 2, baseIron: 0.4, aliases: ['离枝', '丹荔'] },
+  { baseName: '龙眼', pinyin: 'longyan', category: '水果', baseCalories: 72, baseProtein: 1.2, baseFat: 0.1, baseCarbs: 16.6, baseFiber: 0.4, baseCalcium: 6, baseIron: 0.2, aliases: ['桂圆', '益智'] },
+  { baseName: '榴莲', pinyin: 'liulian', category: '水果', baseCalories: 150, baseProtein: 2.6, baseFat: 3.3, baseCarbs: 28.3, baseFiber: 1.7, baseCalcium: 4, baseIron: 0.3, aliases: ['韶子', '麝香猫果'] },
+  { baseName: '山竹', pinyin: 'shanzhu', category: '水果', baseCalories: 69, baseProtein: 0.4, baseFat: 0.2, baseCarbs: 18, baseFiber: 1.5, baseCalcium: 11, baseIron: 0.3, aliases: ['莽吉柿', '山竺'] },
+  { baseName: '椰子', pinyin: 'yezi', category: '水果', baseCalories: 241, baseProtein: 4, baseFat: 12.1, baseCarbs: 31.3, baseFiber: 4.7, baseCalcium: 2, baseIron: 1.8, aliases: ['胥余', '越王头'] },
+  { baseName: '桃子', pinyin: 'taozi', category: '水果', baseCalories: 48, baseProtein: 0.9, baseFat: 0.1, baseCarbs: 12.2, baseFiber: 1.3, baseCalcium: 10, baseIron: 0.5, aliases: ['桃实', '桃子'] },
+  { baseName: '李子', pinyin: 'lizi', category: '水果', baseCalories: 38, baseProtein: 0.7, baseFat: 0.2, baseCarbs: 8.7, baseFiber: 0.9, baseCalcium: 8, baseIron: 0.6, aliases: ['嘉庆子', '布霖'] },
+  { baseName: '杏子', pinyin: 'xingzi', category: '水果', baseCalories: 38, baseProtein: 0.9, baseFat: 0.1, baseCarbs: 9.1, baseFiber: 1.3, baseCalcium: 14, baseIron: 0.6, aliases: ['杏', '甜梅'] },
+  { baseName: '枣', pinyin: 'zao', category: '水果', baseCalories: 125, baseProtein: 1.1, baseFat: 0.3, baseCarbs: 30.5, baseFiber: 1.9, baseCalcium: 54, baseIron: 1.6, aliases: ['红枣', '大枣'] },
+  { baseName: '山楂', pinyin: 'shanzha', category: '水果', baseCalories: 98, baseProtein: 0.5, baseFat: 0.6, baseCarbs: 25.1, baseFiber: 3.1, baseCalcium: 52, baseIron: 0.9, aliases: ['山里红', '酸楂'] },
+  { baseName: '樱桃', pinyin: 'yingtao', category: '水果', baseCalories: 46, baseProtein: 1.1, baseFat: 0.2, baseCarbs: 10.2, baseFiber: 0.3, baseCalcium: 11, baseIron: 0.4, aliases: ['车厘子', '莺桃'] },
+  { baseName: '柿子', pinyin: 'shizi', category: '水果', baseCalories: 74, baseProtein: 0.4, baseFat: 0.1, baseCarbs: 18.5, baseFiber: 1.4, baseCalcium: 9, baseIron: 0.2, aliases: ['米果', '猴枣'] },
+  { baseName: '石榴', pinyin: 'shiliu', category: '水果', baseCalories: 73, baseProtein: 1.3, baseFat: 0.2, baseCarbs: 18.7, baseFiber: 4.8, baseCalcium: 9, baseIron: 0.5, aliases: ['安石榴', '金罂'] },
+  { baseName: '无花果', pinyin: 'wuhuaguo', category: '水果', baseCalories: 65, baseProtein: 1.5, baseFat: 0.1, baseCarbs: 16, baseFiber: 3, baseCalcium: 67, baseIron: 0.1, aliases: ['映日果', '优昙钵'] },
+  { baseName: '枇杷', pinyin: 'pipa', category: '水果', baseCalories: 41, baseProtein: 0.8, baseFat: 0.2, baseCarbs: 9.3, baseFiber: 0.8, baseCalcium: 17, baseIron: 1.1, aliases: ['芦橘', '金丸'] },
+  { baseName: '杨梅', pinyin: 'yangmei', category: '水果', baseCalories: 30, baseProtein: 0.8, baseFat: 0.2, baseCarbs: 6.7, baseFiber: 1, baseCalcium: 14, baseIron: 1, aliases: ['龙睛', '朱红'] },
+  { baseName: '杨桃', pinyin: 'yangtao', category: '水果', baseCalories: 31, baseProtein: 0.6, baseFat: 0.2, baseCarbs: 7.4, baseFiber: 1.2, baseCalcium: 4, baseIron: 0.4, aliases: ['洋桃', '五棱子'] },
+  { baseName: '橄榄', pinyin: 'ganlan', category: '水果', baseCalories: 49, baseProtein: 0.8, baseFat: 0.2, baseCarbs: 15.1, baseFiber: 4, baseCalcium: 49, baseIron: 0.2, aliases: ['青果', '忠果'] },
+  { baseName: '百香果', pinyin: 'baixiangguo', category: '水果', baseCalories: 97, baseProtein: 2.2, baseFat: 0.7, baseCarbs: 23.4, baseFiber: 10.4, baseCalcium: 42, baseIron: 0.9, aliases: ['西番莲', '鸡蛋果'] },
+  { baseName: '火龙果', pinyin: 'huolongguo', category: '水果', baseCalories: 55, baseProtein: 1.1, baseFat: 0.2, baseCarbs: 13.3, baseFiber: 2, baseCalcium: 10, baseIron: 0.6, aliases: ['红龙果', '龙珠果'] },
+  { baseName: '牛油果', pinyin: 'niuyouguo', category: '水果', baseCalories: 171, baseProtein: 2, baseFat: 15.3, baseCarbs: 7.4, baseFiber: 6.8, baseCalcium: 12, baseIron: 0.6, aliases: ['鳄梨', '油梨'] },
+  { baseName: '甘蔗', pinyin: 'ganzhe', category: '水果', baseCalories: 64, baseProtein: 0.4, baseFat: 0.1, baseCarbs: 16, baseFiber: 0.6, baseCalcium: 14, baseIron: 0.4, aliases: ['薯蔗', '糖蔗'] },
+];
+
+const snackTemplates: FoodTemplate[] = [
+  { baseName: '薯片', pinyin: 'shupian', category: '零食', baseCalories: 552, baseProtein: 6.3, baseFat: 34.6, baseCarbs: 53, baseFiber: 4.2, baseCalcium: 82, baseIron: 1.8, aliases: ['土豆片', '洋芋片'] },
+  { baseName: '薯条', pinyin: 'shutiao', category: '零食', baseCalories: 298, baseProtein: 4.3, baseFat: 15.5, baseCarbs: 35.8, baseFiber: 3.3, baseCalcium: 23, baseIron: 0.9, aliases: ['土豆条', '炸薯条'] },
+  { baseName: '爆米花', pinyin: 'baomihua', category: '零食', baseCalories: 387, baseProtein: 12.9, baseFat: 4.5, baseCarbs: 77.8, baseFiber: 14.5, baseCalcium: 17, baseIron: 2.2, aliases: ['玉米花', '爆谷'] },
+  { baseName: '巧克力', pinyin: 'qiaokeli', category: '零食', baseCalories: 586, baseProtein: 4.3, baseFat: 40.1, baseCarbs: 53.4, baseFiber: 10.9, baseCalcium: 111, baseIron: 3.1, aliases: ['朱古力'] },
+  { baseName: '奶糖', pinyin: 'naitang', category: '零食', baseCalories: 407, baseProtein: 2.5, baseFat: 6.6, baseCarbs: 84.5, baseFiber: 0, baseCalcium: 98, baseIron: 1.3, aliases: ['牛奶糖'] },
+  { baseName: '水果糖', pinyin: 'shuiguotang', category: '零食', baseCalories: 400, baseProtein: 0.1, baseFat: 0.2, baseCarbs: 98.7, baseFiber: 0, baseCalcium: 6, baseIron: 0.3, aliases: ['硬糖'] },
+  { baseName: '棒棒糖', pinyin: 'bangbangtang', category: '零食', baseCalories: 403, baseProtein: 0, baseFat: 0.6, baseCarbs: 98.5, baseFiber: 0, baseCalcium: 2, baseIron: 0.3, aliases: ['棍棍糖'] },
+  { baseName: '口香糖', pinyin: 'kouxiangtang', category: '零食', baseCalories: 368, baseProtein: 0.1, baseFat: 0.2, baseCarbs: 91.8, baseFiber: 0, baseCalcium: 4, baseIron: 0.1, aliases: ['香口胶'] },
+  { baseName: '果冻', pinyin: 'guodong', category: '零食', baseCalories: 267, baseProtein: 0.8, baseFat: 0.2, baseCarbs: 65.8, baseFiber: 0.6, baseCalcium: 37, baseIron: 0.2, aliases: ['啫喱'] },
+  { baseName: '蛋糕', pinyin: 'dangao', category: '零食', baseCalories: 347, baseProtein: 8.6, baseFat: 5.1, baseCarbs: 67.8, baseFiber: 0.4, baseCalcium: 39, baseIron: 2.5, aliases: ['鸡蛋糕'] },
+  { baseName: '饼干', pinyin: 'binggan', category: '零食', baseCalories: 433, baseProtein: 9, baseFat: 12.7, baseCarbs: 70.6, baseFiber: 1.1, baseCalcium: 74, baseIron: 1.9, aliases: ['克力架'] },
+  { baseName: '威化饼', pinyin: 'weihuabing', category: '零食', baseCalories: 529, baseProtein: 5.1, baseFat: 31.2, baseCarbs: 57.3, baseFiber: 0.9, baseCalcium: 48, baseIron: 1.4, aliases: ['华夫饼'] },
+  { baseName: '蛋卷', pinyin: 'danjuan', category: '零食', baseCalories: 533, baseProtein: 7.4, baseFat: 29.2, baseCarbs: 59.9, baseFiber: 0.7, baseCalcium: 82, baseIron: 1.7, aliases: ['鸡蛋卷'] },
+  { baseName: '曲奇', pinyin: 'quqi', category: '零食', baseCalories: 546, baseProtein: 6.5, baseFat: 31.6, baseCarbs: 58.9, baseFiber: 1.2, baseCalcium: 67, baseIron: 1.5, aliases: ['曲奇饼'] },
+  { baseName: '面包干', pinyin: 'mianbaogan', category: '零食', baseCalories: 390, baseProtein: 11, baseFat: 4.1, baseCarbs: 76.7, baseFiber: 1.3, baseCalcium: 83, baseIron: 2.3, aliases: ['面包干片'] },
+  { baseName: '月饼', pinyin: 'yuebing', category: '零食', baseCalories: 421, baseProtein: 6, baseFat: 18.8, baseCarbs: 60.6, baseFiber: 1.5, baseCalcium: 56, baseIron: 2.1, aliases: ['团圆饼'] },
+  { baseName: '年糕', pinyin: 'niangao', category: '零食', baseCalories: 154, baseProtein: 3.3, baseFat: 0.6, baseCarbs: 34.7, baseFiber: 0.8, baseCalcium: 31, baseIron: 0.9, aliases: ['糍粑'] },
+  { baseName: '粽子', pinyin: 'zongzi', category: '零食', baseCalories: 195, baseProtein: 4, baseFat: 2.8, baseCarbs: 38.4, baseFiber: 1.2, baseCalcium: 12, baseIron: 0.7, aliases: ['角黍'] },
+  { baseName: '麻薯', pinyin: 'mashu', category: '零食', baseCalories: 346, baseProtein: 3.5, baseFat: 1.6, baseCarbs: 81.2, baseFiber: 1.5, baseCalcium: 34, baseIron: 0.8, aliases: ['麻糬'] },
+  { baseName: '花生', pinyin: 'huasheng', category: '零食', baseCalories: 585, baseProtein: 24.8, baseFat: 44.3, baseCarbs: 16.2, baseFiber: 5.5, baseCalcium: 39, baseIron: 2.1, aliases: ['落花生', '长生果'] },
+  { baseName: '瓜子', pinyin: 'guazi', category: '零食', baseCalories: 606, baseProtein: 22.6, baseFat: 52.8, baseCarbs: 12.5, baseFiber: 4.5, baseCalcium: 121, baseIron: 6.4, aliases: ['葵花子'] },
+  { baseName: '南瓜子', pinyin: 'nanguazi', category: '零食', baseCalories: 597, baseProtein: 33.2, baseFat: 46.1, baseCarbs: 4.9, baseFiber: 4.6, baseCalcium: 16, baseIron: 1.5, aliases: ['白瓜子'] },
+  { baseName: '西瓜子', pinyin: 'xiguazi', category: '零食', baseCalories: 573, baseProtein: 32.4, baseFat: 44.8, baseCarbs: 3.2, baseFiber: 4.5, baseCalcium: 28, baseIron: 8.2, aliases: ['黑瓜子'] },
+  { baseName: '杏仁', pinyin: 'xingren', category: '零食', baseCalories: 562, baseProtein: 22.5, baseFat: 45.4, baseCarbs: 15.9, baseFiber: 11.8, baseCalcium: 97, baseIron: 2.7, aliases: ['苦杏仁', '巴旦木'] },
+  { baseName: '腰果', pinyin: 'yaoguo', category: '零食', baseCalories: 559, baseProtein: 17.3, baseFat: 36.7, baseCarbs: 38, baseFiber: 3.6, baseCalcium: 26, baseIron: 4.3, aliases: ['鸡腰果'] },
+  { baseName: '核桃', pinyin: 'hetao', category: '零食', baseCalories: 646, baseProtein: 14.9, baseFat: 58.8, baseCarbs: 19.1, baseFiber: 9.5, baseCalcium: 56, baseIron: 2.7, aliases: ['胡桃', '羌桃'] },
+  { baseName: '开心果', pinyin: 'kaixinguo', category: '零食', baseCalories: 618, baseProtein: 20.6, baseFat: 55, baseCarbs: 17.4, baseFiber: 10.6, baseCalcium: 120, baseIron: 3.9, aliases: ['阿月浑子'] },
+  { baseName: '夏威夷果', pinyin: 'xiaweiyiguo', category: '零食', baseCalories: 718, baseProtein: 8.3, baseFat: 75.7, baseCarbs: 8.9, baseFiber: 7.9, baseCalcium: 47, baseIron: 1.5, aliases: ['澳洲坚果'] },
+  { baseName: '碧根果', pinyin: 'bigenguo', category: '零食', baseCalories: 686, baseProtein: 9.3, baseFat: 72.4, baseCarbs: 13.1, baseFiber: 6.5, baseCalcium: 52, baseIron: 2.2, aliases: ['美国山核桃'] },
+  { baseName: '松子', pinyin: 'songzi', category: '零食', baseCalories: 644, baseProtein: 13.9, baseFat: 64.6, baseCarbs: 8.6, baseFiber: 11.6, baseCalcium: 3, baseIron: 4.3, aliases: ['海松子'] },
+  { baseName: '板栗', pinyin: 'banli', category: '零食', baseCalories: 214, baseProtein: 4.8, baseFat: 1.5, baseCarbs: 46.2, baseFiber: 1.7, baseCalcium: 15, baseIron: 1.7, aliases: ['栗子', '毛栗'] },
+  { baseName: '山楂片', pinyin: 'shanzhipian', category: '零食', baseCalories: 358, baseProtein: 1, baseFat: 0.2, baseCarbs: 87.4, baseFiber: 1.3, baseCalcium: 71, baseIron: 1.3, aliases: ['山楂饼'] },
+  { baseName: '话梅', pinyin: 'huamei', category: '零食', baseCalories: 360, baseProtein: 0.6, baseFat: 0.3, baseCarbs: 86.3, baseFiber: 1.8, baseCalcium: 147, baseIron: 3.4, aliases: ['黄梅'] },
+  { baseName: '葡萄干', pinyin: 'putaogan', category: '零食', baseCalories: 299, baseProtein: 2.5, baseFat: 0.4, baseCarbs: 81.8, baseFiber: 1.6, baseCalcium: 52, baseIron: 9.1, aliases: ['乌珠木'] },
+  { baseName: '芒果干', pinyin: 'mangguogan', category: '零食', baseCalories: 278, baseProtein: 2.4, baseFat: 1.2, baseCarbs: 70.2, baseFiber: 2.4, baseCalcium: 45, baseIron: 0.8, aliases: ['芒果片'] },
+  { baseName: '草莓干', pinyin: 'caomeigan', category: '零食', baseCalories: 296, baseProtein: 3.2, baseFat: 1.4, baseCarbs: 73.3, baseFiber: 3.3, baseCalcium: 68, baseIron: 1.5, aliases: ['草莓片'] },
+  { baseName: '香蕉片', pinyin: 'xiangjiaopian', category: '零食', baseCalories: 515, baseProtein: 2.3, baseFat: 27.7, baseCarbs: 63.2, baseFiber: 3.8, baseCalcium: 17, baseIron: 1.1, aliases: ['香蕉干'] },
+  { baseName: '榴莲干', pinyin: 'liuliangan', category: '零食', baseCalories: 479, baseProtein: 5.9, baseFat: 18.9, baseCarbs: 69.3, baseFiber: 4.9, baseCalcium: 55, baseIron: 1.7, aliases: ['榴莲脆'] },
+];
+
+const beverageTemplates: FoodTemplate[] = [
+  { baseName: '矿泉水', pinyin: 'kuangquanshui', category: '饮品', baseCalories: 0, baseProtein: 0, baseFat: 0, baseCarbs: 0, baseFiber: 0, baseCalcium: 2, baseIron: 0, aliases: ['瓶装水', '饮用水'] },
+  { baseName: '纯净水', pinyin: 'chunjingshui', category: '饮品', baseCalories: 0, baseProtein: 0, baseFat: 0, baseCarbs: 0, baseFiber: 0, baseCalcium: 0, baseIron: 0, aliases: ['蒸馏水'] },
+  { baseName: '白开水', pinyin: 'baikaishui', category: '饮品', baseCalories: 0, baseProtein: 0, baseFat: 0, baseCarbs: 0, baseFiber: 0, baseCalcium: 0, baseIron: 0, aliases: ['开水', '热水'] },
+  { baseName: '绿茶', pinyin: 'lucha', category: '饮品', baseCalories: 3, baseProtein: 0.2, baseFat: 0, baseCarbs: 0.5, baseFiber: 0, baseCalcium: 2, baseIron: 0.1, aliases: ['龙井茶', '碧螺春'] },
+  { baseName: '红茶', pinyin: 'hongcha', category: '饮品', baseCalories: 4, baseProtein: 0.3, baseFat: 0, baseCarbs: 0.7, baseFiber: 0, baseCalcium: 3, baseIron: 0.1, aliases: ['祁门红茶', '正山小种'] },
+  { baseName: '乌龙茶', pinyin: 'wulongcha', category: '饮品', baseCalories: 5, baseProtein: 0.3, baseFat: 0, baseCarbs: 0.9, baseFiber: 0, baseCalcium: 4, baseIron: 0.1, aliases: ['铁观音', '大红袍'] },
+  { baseName: '普洱茶', pinyin: 'puercha', category: '饮品', baseCalories: 4, baseProtein: 0.3, baseFat: 0, baseCarbs: 0.8, baseFiber: 0, baseCalcium: 3, baseIron: 0.1, aliases: ['滇茶', '普洱'] },
+  { baseName: '茉莉花茶', pinyin: 'molihuacha', category: '饮品', baseCalories: 3, baseProtein: 0.2, baseFat: 0, baseCarbs: 0.5, baseFiber: 0, baseCalcium: 2, baseIron: 0.1, aliases: ['茉莉香片'] },
+  { baseName: '菊花茶', pinyin: 'juhuacha', category: '饮品', baseCalories: 2, baseProtein: 0.1, baseFat: 0, baseCarbs: 0.4, baseFiber: 0, baseCalcium: 1, baseIron: 0.1, aliases: ['杭菊茶'] },
+  { baseName: '咖啡', pinyin: 'kafei', category: '饮品', baseCalories: 2, baseProtein: 0.3, baseFat: 0, baseCarbs: 0, baseFiber: 0, baseCalcium: 2, baseIron: 0.1, aliases: ['黑咖啡'] },
+  { baseName: '牛奶咖啡', pinyin: 'niunaikafei', category: '饮品', baseCalories: 102, baseProtein: 3.3, baseFat: 3.8, baseCarbs: 13.6, baseFiber: 0, baseCalcium: 95, baseIron: 0.2, aliases: ['拿铁', '欧蕾'] },
+  { baseName: '卡布奇诺', pinyin: 'kabuqinuo', category: '饮品', baseCalories: 95, baseProtein: 3.5, baseFat: 4.1, baseCarbs: 10.2, baseFiber: 0, baseCalcium: 88, baseIron: 0.2, aliases: ['卡布基诺'] },
+  { baseName: '可可', pinyin: 'keke', category: '饮品', baseCalories: 25, baseProtein: 1.3, baseFat: 0.6, baseCarbs: 3.5, baseFiber: 0.1, baseCalcium: 12, baseIron: 0.2, aliases: ['巧克力奶'] },
+  { baseName: '牛奶', pinyin: 'niunai', category: '饮品', baseCalories: 54, baseProtein: 3, baseFat: 3.2, baseCarbs: 3.4, baseFiber: 0, baseCalcium: 104, baseIron: 0.3, aliases: ['纯牛奶', '牛乳'] },
+  { baseName: '酸奶', pinyin: 'suannai', category: '饮品', baseCalories: 72, baseProtein: 2.5, baseFat: 2.7, baseCarbs: 9.3, baseFiber: 0, baseCalcium: 118, baseIron: 0.4, aliases: ['酸牛奶', '优酪乳'] },
+  { baseName: '豆浆', pinyin: 'doujiang', category: '饮品', baseCalories: 31, baseProtein: 1.8, baseFat: 1.6, baseCarbs: 1.1, baseFiber: 0.2, baseCalcium: 10, baseIron: 0.5, aliases: ['黄豆浆'] },
+  { baseName: '橙汁', pinyin: 'chengzhi', category: '饮品', baseCalories: 47, baseProtein: 0.8, baseFat: 0.2, baseCarbs: 11.1, baseFiber: 0.2, baseCalcium: 20, baseIron: 0.4, aliases: ['鲜橙汁', '橘子汁'] },
+  { baseName: '苹果汁', pinyin: 'pingguozhi', category: '饮品', baseCalories: 47, baseProtein: 0.2, baseFat: 0.1, baseCarbs: 11.7, baseFiber: 0.1, baseCalcium: 5, baseIron: 0.4, aliases: ['苹果原汁'] },
+  { baseName: '葡萄汁', pinyin: 'putaozhi', category: '饮品', baseCalories: 56, baseProtein: 0.4, baseFat: 0.1, baseCarbs: 14.2, baseFiber: 0.1, baseCalcium: 6, baseIron: 0.3, aliases: ['葡萄原汁'] },
+  { baseName: '柠檬汁', pinyin: 'ningmengzhi', category: '饮品', baseCalories: 26, baseProtein: 0.9, baseFat: 0.2, baseCarbs: 5.4, baseFiber: 0.2, baseCalcium: 32, baseIron: 0.1, aliases: ['鲜柠檬汁'] },
+  { baseName: '西瓜汁', pinyin: 'xiguazhi', category: '饮品', baseCalories: 26, baseProtein: 0.6, baseFat: 0.1, baseCarbs: 5.8, baseFiber: 0.1, baseCalcium: 8, baseIron: 0.3, aliases: ['鲜西瓜汁'] },
+  { baseName: '番茄汁', pinyin: 'fanqiezhi', category: '饮品', baseCalories: 21, baseProtein: 0.9, baseFat: 0.2, baseCarbs: 4, baseFiber: 0.1, baseCalcium: 10, baseIron: 0.4, aliases: ['西红柿汁'] },
+  { baseName: '胡萝卜汁', pinyin: 'huluobozhi', category: '饮品', baseCalories: 37, baseProtein: 1, baseFat: 0.2, baseCarbs: 8.8, baseFiber: 0.1, baseCalcium: 32, baseIron: 0.5, aliases: ['红萝卜汁'] },
+  { baseName: '椰汁', pinyin: 'yezhi', category: '饮品', baseCalories: 241, baseProtein: 4, baseFat: 12.1, baseCarbs: 31.3, baseFiber: 0.1, baseCalcium: 2, baseIron: 1.8, aliases: ['椰子汁'] },
+  { baseName: '杏仁露', pinyin: 'xingrenlu', category: '饮品', baseCalories: 48, baseProtein: 0.8, baseFat: 2.4, baseCarbs: 6.1, baseFiber: 0, baseCalcium: 27, baseIron: 0.2, aliases: ['杏仁乳'] },
+  { baseName: '核桃露', pinyin: 'hetaolu', category: '饮品', baseCalories: 52, baseProtein: 1.2, baseFat: 2.6, baseCarbs: 6.3, baseFiber: 0, baseCalcium: 35, baseIron: 0.3, aliases: ['核桃乳'] },
+  { baseName: '花生露', pinyin: 'huashenglu', category: '饮品', baseCalories: 45, baseProtein: 1.1, baseFat: 2.2, baseCarbs: 5.8, baseFiber: 0, baseCalcium: 22, baseIron: 0.2, aliases: ['花生乳'] },
+  { baseName: '可乐', pinyin: 'kele', category: '饮品', baseCalories: 43, baseProtein: 0.1, baseFat: 0, baseCarbs: 10.6, baseFiber: 0, baseCalcium: 4, baseIron: 0.1, aliases: ['可口可乐', '百事可乐'] },
+  { baseName: '雪碧', pinyin: 'xuebi', category: '饮品', baseCalories: 43, baseProtein: 0.1, baseFat: 0, baseCarbs: 10.6, baseFiber: 0, baseCalcium: 4, baseIron: 0.1, aliases: ['柠檬汽水'] },
+  { baseName: '汽水', pinyin: 'qishui', category: '饮品', baseCalories: 40, baseProtein: 0, baseFat: 0, baseCarbs: 10, baseFiber: 0, baseCalcium: 3, baseIron: 0.1, aliases: ['碳酸饮料', '苏打水'] },
+  { baseName: '气泡水', pinyin: 'qipaoshui', category: '饮品', baseCalories: 0, baseProtein: 0, baseFat: 0, baseCarbs: 0, baseFiber: 0, baseCalcium: 3, baseIron: 0, aliases: ['碳酸水'] },
+  { baseName: '运动饮料', pinyin: 'yundongyinliao', category: '饮品', baseCalories: 30, baseProtein: 0, baseFat: 0, baseCarbs: 7.5, baseFiber: 0, baseCalcium: 12, baseIron: 0.1, aliases: ['电解质饮料'] },
+  { baseName: '功能饮料', pinyin: 'gongnengyinliao', category: '饮品', baseCalories: 45, baseProtein: 0.1, baseFat: 0, baseCarbs: 11, baseFiber: 0, baseCalcium: 5, baseIron: 0.1, aliases: ['能量饮料'] },
+  { baseName: '奶茶', pinyin: 'naicha', category: '饮品', baseCalories: 98, baseProtein: 1.5, baseFat: 3.8, baseCarbs: 15.5, baseFiber: 0, baseCalcium: 65, baseIron: 0.2, aliases: ['珍珠奶茶'] },
+  { baseName: '蜂蜜柚子茶', pinyin: 'fengmiyouzicha', category: '饮品', baseCalories: 85, baseProtein: 0.2, baseFat: 0.1, baseCarbs: 21, baseFiber: 0.1, baseCalcium: 8, baseIron: 0.2, aliases: ['柚子茶'] },
+  { baseName: '蜂蜜柠檬茶', pinyin: 'fengminingmengcha', category: '饮品', baseCalories: 78, baseProtein: 0.3, baseFat: 0.1, baseCarbs: 19, baseFiber: 0.1, baseCalcium: 12, baseIron: 0.2, aliases: ['柠檬茶'] },
+  { baseName: '红糖姜茶', pinyin: 'hongtangjiangcha', category: '饮品', baseCalories: 120, baseProtein: 0.5, baseFat: 0.2, baseCarbs: 29, baseFiber: 0.2, baseCalcium: 25, baseIron: 0.8, aliases: ['姜茶'] },
+  { baseName: '酒类', pinyin: 'jiulei', category: '饮品', baseCalories: 280, baseProtein: 0, baseFat: 0, baseCarbs: 2, baseFiber: 0, baseCalcium: 2, baseIron: 0.1, aliases: ['白酒'] },
+  { baseName: '啤酒', pinyin: 'pijiu', category: '饮品', baseCalories: 43, baseProtein: 0.4, baseFat: 0, baseCarbs: 3.6, baseFiber: 0, baseCalcium: 4, baseIron: 0.1, aliases: ['麦酒'] },
+  { baseName: '红酒', pinyin: 'hongjiu', category: '饮品', baseCalories: 85, baseProtein: 0.1, baseFat: 0, baseCarbs: 2.6, baseFiber: 0, baseCalcium: 5, baseIron: 0.2, aliases: ['葡萄酒'] },
+  { baseName: '黄酒', pinyin: 'huangjiu', category: '饮品', baseCalories: 66, baseProtein: 1.6, baseFat: 0, baseCarbs: 5.1, baseFiber: 0, baseCalcium: 18, baseIron: 0.4, aliases: ['绍兴酒'] },
+];
+
+const seasoningTemplates: FoodTemplate[] = [
+  { baseName: '酱油', pinyin: 'jiangyou', category: '调味品', baseCalories: 63, baseProtein: 5.6, baseFat: 0.1, baseCarbs: 10.1, baseFiber: 0.2, baseCalcium: 66, baseIron: 8.6, aliases: ['生抽', '老抽'] },
+  { baseName: '醋', pinyin: 'cu', category: '调味品', baseCalories: 31, baseProtein: 2.1, baseFat: 0.3, baseCarbs: 4.9, baseFiber: 0, baseCalcium: 17, baseIron: 6, aliases: ['食醋', '陈醋'] },
+  { baseName: '料酒', pinyin: 'liaojiu', category: '调味品', baseCalories: 43, baseProtein: 0.6, baseFat: 0.1, baseCarbs: 3.3, baseFiber: 0, baseCalcium: 5, baseIron: 0.2, aliases: ['黄酒', '绍酒'] },
+  { baseName: '蚝油', pinyin: 'haoyou', category: '调味品', baseCalories: 112, baseProtein: 4.7, baseFat: 2.3, baseCarbs: 19.1, baseFiber: 0, baseCalcium: 132, baseIron: 2.8, aliases: ['牡蛎油'] },
+  { baseName: '生抽', pinyin: 'shengchou', category: '调味品', baseCalories: 20, baseProtein: 4.8, baseFat: 0.1, baseCarbs: 0, baseFiber: 0, baseCalcium: 48, baseIron: 1.2, aliases: ['鲜酱油'] },
+  { baseName: '老抽', pinyin: 'laochou', category: '调味品', baseCalories: 51, baseProtein: 3.8, baseFat: 0.2, baseCarbs: 9.5, baseFiber: 0, baseCalcium: 52, baseIron: 3.5, aliases: ['浓酱油'] },
+  { baseName: '陈醋', pinyin: 'chencu', category: '调味品', baseCalories: 45, baseProtein: 2.8, baseFat: 0.3, baseCarbs: 7.3, baseFiber: 0, baseCalcium: 38, baseIron: 5.2, aliases: ['老醋'] },
+  { baseName: '白醋', pinyin: 'baicu', category: '调味品', baseCalories: 6, baseProtein: 0.1, baseFat: 0.1, baseCarbs: 1.3, baseFiber: 0, baseCalcium: 12, baseIron: 0.3, aliases: ['米醋'] },
+  { baseName: '鸡精', pinyin: 'jijing', category: '调味品', baseCalories: 120, baseProtein: 11.5, baseFat: 2.3, baseCarbs: 12.6, baseFiber: 0, baseCalcium: 20, baseIron: 1.3, aliases: ['鸡精粉'] },
+  { baseName: '味精', pinyin: 'weijing', category: '调味品', baseCalories: 268, baseProtein: 40.1, baseFat: 0.2, baseCarbs: 26.5, baseFiber: 0, baseCalcium: 54, baseIron: 0.8, aliases: ['谷氨酸钠'] },
+  { baseName: '食盐', pinyin: 'shiyan', category: '调味品', baseCalories: 0, baseProtein: 0, baseFat: 0, baseCarbs: 0, baseFiber: 0, baseCalcium: 22, baseIron: 0.6, baseSodium: 39311, aliases: ['盐', '氯化钠'] },
+  { baseName: '白糖', pinyin: 'baitang', category: '调味品', baseCalories: 396, baseProtein: 0.1, baseFat: 0, baseCarbs: 98.9, baseFiber: 0, baseCalcium: 6, baseIron: 0.2, aliases: ['白砂糖', '蔗糖'] },
+  { baseName: '红糖', pinyin: 'hongtang', category: '调味品', baseCalories: 389, baseProtein: 0.7, baseFat: 0, baseCarbs: 96.6, baseFiber: 0, baseCalcium: 157, baseIron: 2.2, aliases: ['赤砂糖', '黑糖'] },
+  { baseName: '冰糖', pinyin: 'bingtang', category: '调味品', baseCalories: 397, baseProtein: 0, baseFat: 0, baseCarbs: 99.3, baseFiber: 0, baseCalcium: 9, baseIron: 0.4, aliases: ['冰砂糖'] },
+  { baseName: '蜂蜜', pinyin: 'fengmi', category: '调味品', baseCalories: 321, baseProtein: 0.4, baseFat: 1.9, baseCarbs: 75.6, baseFiber: 0.2, baseCalcium: 4, baseIron: 0.5, aliases: ['蜂糖', '白蜜'] },
+  { baseName: '芝麻酱', pinyin: 'zhimajiang', category: '调味品', baseCalories: 618, baseProtein: 19.2, baseFat: 52.7, baseCarbs: 16.8, baseFiber: 5.9, baseCalcium: 1170, baseIron: 50.3, aliases: ['麻酱'] },
+  { baseName: '花生酱', pinyin: 'huashengjiang', category: '调味品', baseCalories: 594, baseProtein: 25, baseFat: 50.8, baseCarbs: 9.6, baseFiber: 2.8, baseCalcium: 67, baseIron: 4.4, aliases: ['花生膏'] },
+  { baseName: '辣椒酱', pinyin: 'lajiaojiang', category: '调味品', baseCalories: 31, baseProtein: 1.5, baseFat: 2.8, baseCarbs: 1.1, baseFiber: 2.6, baseCalcium: 22, baseIron: 1.2, aliases: ['辣酱', '辣子酱'] },
+  { baseName: '豆瓣酱', pinyin: 'doubanjiang', category: '调味品', baseCalories: 181, baseProtein: 10.7, baseFat: 8.2, baseCarbs: 15.6, baseFiber: 1.5, baseCalcium: 53, baseIron: 3.9, aliases: ['蚕豆酱', '郫县豆瓣'] },
+  { baseName: '甜面酱', pinyin: 'tianmianjiang', category: '调味品', baseCalories: 136, baseProtein: 5.5, baseFat: 0.6, baseCarbs: 28.5, baseFiber: 0.3, baseCalcium: 22, baseIron: 2.3, aliases: ['面酱', '甜酱'] },
+  { baseName: '番茄酱', pinyin: 'fanqiejiang', category: '调味品', baseCalories: 83, baseProtein: 1.9, baseFat: 0.2, baseCarbs: 19.5, baseFiber: 0.5, baseCalcium: 21, baseIron: 1.3, aliases: ['番茄膏', '茄汁'] },
+  { baseName: '沙拉酱', pinyin: 'shalajiang', category: '调味品', baseCalories: 724, baseProtein: 2.8, baseFat: 78.8, baseCarbs: 6.3, baseFiber: 0, baseCalcium: 24, baseIron: 0.5, aliases: ['蛋黄酱', '美乃滋'] },
+  { baseName: '千岛酱', pinyin: 'qiandaojiang', category: '调味品', baseCalories: 568, baseProtein: 1.4, baseFat: 58.9, baseCarbs: 8.8, baseFiber: 0.1, baseCalcium: 12, baseIron: 0.3, aliases: ['千岛汁'] },
+  { baseName: '芥末', pinyin: 'jiemo', category: '调味品', baseCalories: 476, baseProtein: 26.6, baseFat: 20.8, baseCarbs: 39.1, baseFiber: 22.3, baseCalcium: 560, baseIron: 17.2, aliases: ['芥辣', '日本芥末'] },
+  { baseName: '花椒', pinyin: 'huajiao', category: '调味品', baseCalories: 316, baseProtein: 6.7, baseFat: 8.9, baseCarbs: 66.5, baseFiber: 28.7, baseCalcium: 639, baseIron: 8.4, aliases: ['川椒', '大红袍'] },
+  { baseName: '胡椒', pinyin: 'hujiao', category: '调味品', baseCalories: 318, baseProtein: 9.6, baseFat: 2.2, baseCarbs: 74.6, baseFiber: 2.3, baseCalcium: 2, baseIron: 9.1, aliases: ['黑胡椒', '白胡椒'] },
+  { baseName: '八角', pinyin: 'bajiao', category: '调味品', baseCalories: 281, baseProtein: 1.8, baseFat: 5.6, baseCarbs: 75.4, baseFiber: 43, baseCalcium: 41, baseIron: 6.3, aliases: ['大料', '八角茴香'] },
+  { baseName: '桂皮', pinyin: 'guipi', category: '调味品', baseCalories: 276, baseProtein: 0.5, baseFat: 2.7, baseCarbs: 71.5, baseFiber: 39.5, baseCalcium: 88, baseIron: 0.4, aliases: ['肉桂', '官桂'] },
+  { baseName: '香叶', pinyin: 'xiangye', category: '调味品', baseCalories: 315, baseProtein: 5.7, baseFat: 8.3, baseCarbs: 69, baseFiber: 48.9, baseCalcium: 610, baseIron: 22.3, aliases: ['桂叶', '月桂叶'] },
+  { baseName: '孜然', pinyin: 'ziran', category: '调味品', baseCalories: 375, baseProtein: 17.9, baseFat: 22.3, baseCarbs: 43.7, baseFiber: 10.5, baseCalcium: 168, baseIron: 4.1, aliases: ['枯茗', '阿拉伯茴香'] },
+  { baseName: '辣椒粉', pinyin: 'lajiaofen', category: '调味品', baseCalories: 291, baseProtein: 14.5, baseFat: 12.9, baseCarbs: 49, baseFiber: 27.2, baseCalcium: 388, baseIron: 20.7, aliases: ['辣椒面'] },
+  { baseName: '五香粉', pinyin: 'wuxiangfen', category: '调味品', baseCalories: 348, baseProtein: 1, baseFat: 8, baseCarbs: 73.3, baseFiber: 5.3, baseCalcium: 55, baseIron: 0.6, aliases: ['五香面'] },
+  { baseName: '十三香', pinyin: 'shisanxiang', category: '调味品', baseCalories: 320, baseProtein: 3.5, baseFat: 6.8, baseCarbs: 64.7, baseFiber: 8.9, baseCalcium: 120, baseIron: 3.2, aliases: ['十全香'] },
+  { baseName: '咖喱粉', pinyin: 'kalifen', category: '调味品', baseCalories: 321, baseProtein: 12.9, baseFat: 12.1, baseCarbs: 52.6, baseFiber: 32.8, baseCalcium: 155, baseIron: 22.5, aliases: ['咖喱'] },
+  { baseName: '淀粉', pinyin: 'dianfen', category: '调味品', baseCalories: 346, baseProtein: 1.2, baseFat: 0.1, baseCarbs: 85, baseFiber: 0.1, baseCalcium: 33, baseIron: 1.6, aliases: ['生粉', '芡粉'] },
+  { baseName: '嫩肉粉', pinyin: 'nenroufen', category: '调味品', baseCalories: 346, baseProtein: 1.2, baseFat: 0.1, baseCarbs: 85, baseFiber: 0, baseCalcium: 28, baseIron: 1.3, aliases: ['松肉粉'] },
+  { baseName: '小苏打', pinyin: 'xiaosuda', category: '调味品', baseCalories: 0, baseProtein: 0, baseFat: 0, baseCarbs: 0, baseFiber: 0, baseCalcium: 0, baseIron: 0, aliases: ['碳酸氢钠'] },
+  { baseName: '发酵粉', pinyin: 'fajiaofen', category: '调味品', baseCalories: 0, baseProtein: 0, baseFat: 0, baseCarbs: 0, baseFiber: 0, baseCalcium: 0, baseIron: 0, aliases: ['泡打粉'] },
+  { baseName: '酵母', pinyin: 'jiaomu', category: '调味品', baseCalories: 286, baseProtein: 47.6, baseFat: 1.7, baseCarbs: 37.6, baseFiber: 7.9, baseCalcium: 106, baseIron: 5.8, aliases: ['酵母菌'] },
+];
+
+const allTemplates = [
+  ...stapleFoodTemplates,
+  ...vegetableTemplates,
+  ...meatTemplates,
+  ...seafoodTemplates,
+  ...fruitTemplates,
+  ...snackTemplates,
+  ...beverageTemplates,
+  ...seasoningTemplates,
+];
+
+function generateId(): string {
+  return `off_${Date.now().toString(36)}_${Math.random().toString(36).substr(2, 9)}`;
+}
+
+function roundTo(num: number, decimals: number = 1): number {
+  return Number(num.toFixed(decimals));
+}
+
+function generateOfficialFoods(): Food[] {
+  const foods: Food[] = [];
+  const imagePrompts: Record<string, string> = {
+    '主食': 'cooked food staple dish',
+    '蔬菜': 'fresh vegetable salad green',
+    '肉类': 'fresh meat protein cut',
+    '水产': 'seafood fish shrimp shellfish',
+    '水果': 'fresh fruit colorful healthy',
+    '零食': 'snack chips candy dessert',
+    '饮品': 'beverage drink juice tea coffee',
+    '调味品': 'seasoning spice sauce ingredient',
+  };
+
+  for (const template of allTemplates) {
+    for (const brand of brandPrefixes) {
+      for (const variant of processingVariants) {
+        const displayName = brand + template.baseName + variant.suffix;
+        if (displayName.trim().length === 0) continue;
+        
+        const id = `off_${template.pinyin}_${brand}${variant.suffix}`.replace(/[\s（）()]/g, '_').replace(/__+/g, '_').toLowerCase();
+        
+        const factor = variant.factor;
+        const isDryVariant = variant.suffix === '（干）';
+        
+        let servingSize = 100;
+        if (isDryVariant) {
+          servingSize = 50;
+        }
+        
+        const baseName = template.baseName;
+        const imagePrompt = imagePrompts[template.category] || 'food';
+        const encodedPrompt = encodeURIComponent(`${displayName} ${imagePrompt}`);
+        const imageUrl = `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodedPrompt}&image_size=square_hd`;
+
+        const food: Food = {
+          id,
+          name: displayName,
+          pinyin: template.pinyin,
+          alias: template.aliases,
+          category: template.category,
+          calories: roundTo(template.baseCalories * factor),
+          protein: roundTo(template.baseProtein * factor),
+          fat: roundTo(template.baseFat * factor),
+          carbs: roundTo(template.baseCarbs * factor),
+          fiber: template.baseFiber !== undefined ? roundTo(template.baseFiber * factor) : undefined,
+          cholesterol: template.baseCholesterol !== undefined ? roundTo(template.baseCholesterol * factor) : undefined,
+          sodium: template.baseSodium !== undefined ? roundTo(template.baseSodium * factor) : undefined,
+          potassium: template.basePotassium !== undefined ? roundTo(template.basePotassium * factor) : undefined,
+          calcium: template.baseCalcium !== undefined ? roundTo(template.baseCalcium * factor) : undefined,
+          iron: template.baseIron !== undefined ? roundTo(template.baseIron * factor) : undefined,
+          servingSize,
+          unit: 'g',
+          image: imageUrl,
+          isCustom: false,
+          isOfficial: true,
+          dataSource: '官方食材库 v1.0',
+        };
+
+        foods.push(food);
+      }
+    }
+  }
+
+  return foods;
+}
+
+export const officialFoods = generateOfficialFoods();
+export const officialFoodTemplates = allTemplates;
+export const getOfficialFoods = () => officialFoods;
+export const getOfficialFoodCount = () => officialFoods.length;
+
+export const getFoodsByCategory = (category: FoodCategory): Food[] => {
+  return officialFoods.filter(f => f.category === category);
+};
+
+export const searchOfficialFoods = (keyword: string): Food[] => {
+  const lowerKeyword = keyword.toLowerCase().trim();
+  if (!lowerKeyword) return officialFoods;
+  
+  return officialFoods.filter(f => 
+    f.name.toLowerCase().includes(lowerKeyword) ||
+    f.pinyin?.toLowerCase().includes(lowerKeyword) ||
+    f.alias?.some(a => a.toLowerCase().includes(lowerKeyword))
+  );
+};
+
+export const getCategoryStats = () => {
+  const stats: Record<string, number> = {};
+  for (const food of officialFoods) {
+    stats[food.category] = (stats[food.category] || 0) + 1;
+  }
+  return stats;
+};
+
+

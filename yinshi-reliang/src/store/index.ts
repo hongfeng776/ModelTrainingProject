@@ -1,14 +1,14 @@
 import { create } from 'zustand';
-import { User, Food, DietRecord, NutritionGoal, Recipe, Alert, DailyStats, MealType } from '@/types';
+import { User, Food, DietRecord, NutritionGoal, Recipe, Alert, DailyStats, MealType, FoodCategory } from '@/types';
 import {
   mockUser,
-  mockFoods,
   mockDietRecords,
   mockNutritionGoal,
   mockRecipes,
   mockAlerts,
   mockWeeklyStats,
 } from '@/data/mockData';
+import { officialFoods, searchOfficialFoods, getFoodsByCategory as getOfficialFoodsByCategory } from '@/data/officialFoods';
 import { calculateBMR, calculateTDEE, calculateNutrientGoals, calculateBMI } from '@/utils/calculator';
 import {
   uploadToCloud,
@@ -142,6 +142,8 @@ interface AppState {
   users: User[];
   user: User | null;
   isAuthenticated: boolean;
+  officialFoods: Food[];
+  customFoods: Food[];
   foods: Food[];
   dietRecords: DietRecord[];
   nutritionGoal: NutritionGoal;
@@ -157,7 +159,11 @@ interface AppState {
   updateUser: (user: Partial<User>) => void;
   addDietRecord: (record: Omit<DietRecord, 'id' | 'createdAt'>) => void;
   deleteDietRecord: (recordId: string) => void;
-  addCustomFood: (food: Omit<Food, 'id' | 'isCustom' | 'userId'>) => void;
+  addCustomFood: (food: Omit<Food, 'id' | 'isCustom' | 'isOfficial' | 'userId'>) => void;
+  deleteCustomFood: (foodId: string) => void;
+  searchFoods: (keyword: string, category?: FoodCategory) => Food[];
+  getFoodsByCategory: (category: FoodCategory, includeCustom?: boolean) => Food[];
+  getFoodById: (foodId: string) => Food | undefined;
   toggleRecipeFavorite: (recipeId: string) => void;
   markAlertRead: (alertId: string) => void;
   updateNutritionGoal: (goal: Partial<NutritionGoal>) => void;
@@ -171,6 +177,8 @@ interface AppState {
   getTodayRecords: () => DietRecord[];
   getTodayTotal: () => { calories: number; protein: number; fat: number; carbs: number };
   getMealRecords: (mealType: MealType) => DietRecord | undefined;
+  getOfficialFoodCount: () => number;
+  getCustomFoodCount: () => number;
 }
 
 const initialSettings = loadSettings();
@@ -182,11 +190,38 @@ const initialUser = initialAuth.userId
   ? initialUsers.find((u) => u.id === initialAuth.userId) || null
   : null;
 
+const CUSTOM_FOODS_KEY = 'diet-system-custom-foods';
+
+const loadCustomFoods = (): Food[] => {
+  try {
+    const saved = localStorage.getItem(CUSTOM_FOODS_KEY);
+    if (saved) {
+      return JSON.parse(saved);
+    }
+  } catch (e) {
+    console.error('Failed to load custom foods:', e);
+  }
+  return [];
+};
+
+const saveCustomFoods = (foods: Food[]) => {
+  try {
+    localStorage.setItem(CUSTOM_FOODS_KEY, JSON.stringify(foods));
+  } catch (e) {
+    console.error('Failed to save custom foods:', e);
+  }
+};
+
+const initialCustomFoods = loadCustomFoods();
+const initialFoods = [...officialFoods, ...initialCustomFoods];
+
 export const useAppStore = create<AppState>((set, get) => ({
   users: initialUsers,
   user: initialUser,
   isAuthenticated: initialAuth.isAuthenticated,
-  foods: mockFoods,
+  officialFoods: officialFoods,
+  customFoods: initialCustomFoods,
+  foods: initialFoods,
   dietRecords: mockDietRecords,
   nutritionGoal: mockNutritionGoal,
   recipes: mockRecipes,
@@ -339,18 +374,74 @@ export const useAppStore = create<AppState>((set, get) => ({
       dietRecords: state.dietRecords.filter((r) => r.id !== recordId),
     })),
 
-  addCustomFood: (food) =>
-    set((state) => ({
-      foods: [
-        ...state.foods,
-        {
-          ...food,
-          id: Date.now().toString(),
-          isCustom: true,
-          userId: state.user?.id || '',
-        },
-      ],
-    })),
+  addCustomFood: (food) => {
+    const newFood: Food = {
+      ...food,
+      id: `custom_${Date.now().toString(36)}`,
+      isCustom: true,
+      isOfficial: false,
+      userId: get().user?.id || '',
+      dataSource: '用户自定义',
+    };
+    return set((state) => {
+      const updatedCustomFoods = [...state.customFoods, newFood];
+      saveCustomFoods(updatedCustomFoods);
+      return {
+        customFoods: updatedCustomFoods,
+        foods: [...state.officialFoods, ...updatedCustomFoods],
+      };
+    });
+  },
+
+  deleteCustomFood: (foodId) =>
+    set((state) => {
+      const updatedCustomFoods = state.customFoods.filter((f) => f.id !== foodId);
+      saveCustomFoods(updatedCustomFoods);
+      return {
+        customFoods: updatedCustomFoods,
+        foods: [...state.officialFoods, ...updatedCustomFoods],
+      };
+    }),
+
+  searchFoods: (keyword, category) => {
+    const state = get();
+    let results = state.foods;
+    if (category) {
+      results = results.filter((f) => f.category === category);
+    }
+    if (!keyword.trim()) {
+      return results;
+    }
+    const lowerKeyword = keyword.toLowerCase().trim();
+    return results.filter(
+      (f) =>
+        f.name.toLowerCase().includes(lowerKeyword) ||
+        f.pinyin?.toLowerCase().includes(lowerKeyword) ||
+        f.alias?.some((a) => a.toLowerCase().includes(lowerKeyword))
+    );
+  },
+
+  getFoodsByCategory: (category, includeCustom = true) => {
+    const state = get();
+    let foods = getOfficialFoodsByCategory(category);
+    if (includeCustom) {
+      const customFoods = state.customFoods.filter((f) => f.category === category);
+      foods = [...foods, ...customFoods];
+    }
+    return foods;
+  },
+
+  getFoodById: (foodId) => {
+    return get().foods.find((f) => f.id === foodId);
+  },
+
+  getOfficialFoodCount: () => {
+    return get().officialFoods.length;
+  },
+
+  getCustomFoodCount: () => {
+    return get().customFoods.length;
+  },
 
   toggleRecipeFavorite: (recipeId) =>
     set((state) => ({

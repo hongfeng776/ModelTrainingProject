@@ -26,6 +26,7 @@ export const getStatusColor = (status: string) => {
   const colorMap: Record<string, string> = {
     active: 'text-green-600 bg-green-50',
     inactive: 'text-gray-600 bg-gray-50',
+    resigned: 'text-red-600 bg-red-50',
     pending: 'text-yellow-600 bg-yellow-50',
     in_progress: 'text-blue-600 bg-blue-50',
     completed: 'text-green-600 bg-green-50',
@@ -52,8 +53,9 @@ export const getPriorityColor = (priority: string) => {
 
 export const getStatusText = (status: string) => {
   const textMap: Record<string, string> = {
-    active: '启用',
+    active: '在职',
     inactive: '禁用',
+    resigned: '已离职',
     pending: '待开始',
     in_progress: '进行中',
     completed: '已完成',

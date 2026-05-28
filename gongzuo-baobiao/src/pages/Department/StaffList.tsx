@@ -16,22 +16,92 @@ import {
   Calendar,
   FileText,
   AlertCircle,
+  UserX,
+  UserCheck,
+  Eye,
+  Clock,
+  GraduationCap,
+  Phone,
+  MapPin,
+  Hash,
+  Briefcase,
 } from 'lucide-react';
 import { mockUsers, mockDepartments, mockTransferRecords } from '@/mock';
 import { formatDateTime, getStatusText, getStatusColor } from '@/utils/format';
 import { cn } from '@/lib/utils';
 import type { User, Department, TransferRecord } from '@/types';
 
+interface StaffFormData {
+  username: string;
+  realName: string;
+  email: string;
+  phone: string;
+  employeeId: string;
+  departmentId: number;
+  roleId: number;
+  position: string;
+  joinDate: string;
+  level: string;
+  attendanceRule: string;
+  idCard: string;
+  gender: 'male' | 'female' | '';
+  age: string;
+  education: string;
+  major: string;
+  nativePlace: string;
+  emergencyContact: string;
+  emergencyPhone: string;
+  remarks: string;
+}
+
+const emptyForm: StaffFormData = {
+  username: '',
+  realName: '',
+  email: '',
+  phone: '',
+  employeeId: '',
+  departmentId: 0,
+  roleId: 3,
+  position: '',
+  joinDate: '',
+  level: '',
+  attendanceRule: '标准考勤',
+  idCard: '',
+  gender: '',
+  age: '',
+  education: '',
+  major: '',
+  nativePlace: '',
+  emergencyContact: '',
+  emergencyPhone: '',
+  remarks: '',
+};
+
+const levelOptions = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'M1', 'M2', 'M3', 'M4', 'M5'];
+const attendanceOptions = ['标准考勤', '弹性工作制', '不定时工作制', '免考勤'];
+const educationOptions = ['高中', '专科', '本科', '硕士', '博士', '其他'];
+
 const StaffList = () => {
   const [users, setUsers] = useState<User[]>(mockUsers);
   const [transferRecords, setTransferRecords] = useState<TransferRecord[]>(mockTransferRecords);
   const [searchTerm, setSearchTerm] = useState('');
   const [deptFilter, setDeptFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [showResignModal, setShowResignModal] = useState(false);
   const [historyUserId, setHistoryUserId] = useState<number | null>(null);
+  const [viewingUser, setViewingUser] = useState<User | null>(null);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [resigningUser, setResigningUser] = useState<User | null>(null);
+  const [resignDate, setResignDate] = useState(new Date().toISOString().split('T')[0]);
+  const [resignReason, setResignReason] = useState('');
+  const [addForm, setAddForm] = useState<StaffFormData>(emptyForm);
+  const [editForm, setEditForm] = useState<StaffFormData>(emptyForm);
   const [transferForm, setTransferForm] = useState({
     targetDepartmentId: 0,
     transferReason: '',
@@ -82,7 +152,8 @@ const StaffList = () => {
       user.phone.includes(searchTerm) ||
       user.employeeId.includes(searchTerm);
     const matchDept = deptFilter === 'all' || user.departmentId === parseInt(deptFilter);
-    return matchSearch && matchDept;
+    const matchStatus = statusFilter === 'all' || user.status === statusFilter;
+    return matchSearch && matchDept && matchStatus;
   });
 
   const toggleSelectAll = () => {
@@ -160,6 +231,167 @@ const StaffList = () => {
     setShowHistoryModal(true);
   };
 
+  const openViewModal = (user: User) => {
+    setViewingUser(user);
+    setShowViewModal(true);
+  };
+
+  const openAddModal = () => {
+    setAddForm(emptyForm);
+    setShowAddModal(true);
+  };
+
+  const handleAdd = () => {
+    if (!addForm.realName || !addForm.employeeId || !addForm.departmentId) return;
+
+    const newUser: User = {
+      id: Math.max(...users.map((u) => u.id), 0) + 1,
+      username: addForm.username || addForm.employeeId,
+      realName: addForm.realName,
+      email: addForm.email,
+      phone: addForm.phone,
+      employeeId: addForm.employeeId,
+      departmentId: addForm.departmentId,
+      roleId: addForm.roleId,
+      position: addForm.position,
+      status: 'active',
+      initialPassword: '123456',
+      createdAt: formatDateTime(new Date().toISOString()),
+      joinDate: addForm.joinDate,
+      level: addForm.level,
+      attendanceRule: addForm.attendanceRule,
+      idCard: addForm.idCard,
+      gender: addForm.gender || undefined,
+      age: addForm.age ? parseInt(addForm.age) : undefined,
+      education: addForm.education,
+      major: addForm.major,
+      nativePlace: addForm.nativePlace,
+      emergencyContact: addForm.emergencyContact,
+      emergencyPhone: addForm.emergencyPhone,
+      remarks: addForm.remarks,
+    };
+
+    setUsers([...users, newUser]);
+    setShowAddModal(false);
+    setAddForm(emptyForm);
+  };
+
+  const openEditModal = (user: User) => {
+    setEditingUser(user);
+    setEditForm({
+      username: user.username,
+      realName: user.realName,
+      email: user.email,
+      phone: user.phone,
+      employeeId: user.employeeId,
+      departmentId: user.departmentId,
+      roleId: user.roleId,
+      position: user.position,
+      joinDate: user.joinDate || '',
+      level: user.level || '',
+      attendanceRule: user.attendanceRule || '标准考勤',
+      idCard: user.idCard || '',
+      gender: user.gender || '',
+      age: user.age?.toString() || '',
+      education: user.education || '',
+      major: user.major || '',
+      nativePlace: user.nativePlace || '',
+      emergencyContact: user.emergencyContact || '',
+      emergencyPhone: user.emergencyPhone || '',
+      remarks: user.remarks || '',
+    });
+    setShowEditModal(true);
+  };
+
+  const handleEdit = () => {
+    if (!editingUser) return;
+
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === editingUser.id
+          ? {
+              ...u,
+              username: editForm.username,
+              realName: editForm.realName,
+              email: editForm.email,
+              phone: editForm.phone,
+              employeeId: editForm.employeeId,
+              departmentId: editForm.departmentId,
+              roleId: editForm.roleId,
+              position: editForm.position,
+              joinDate: editForm.joinDate,
+              level: editForm.level,
+              attendanceRule: editForm.attendanceRule,
+              idCard: editForm.idCard,
+              gender: editForm.gender || undefined,
+              age: editForm.age ? parseInt(editForm.age) : undefined,
+              education: editForm.education,
+              major: editForm.major,
+              nativePlace: editForm.nativePlace,
+              emergencyContact: editForm.emergencyContact,
+              emergencyPhone: editForm.emergencyPhone,
+              remarks: editForm.remarks,
+            }
+          : u
+      )
+    );
+
+    setShowEditModal(false);
+    setEditingUser(null);
+  };
+
+  const openResignModal = (user: User) => {
+    setResigningUser(user);
+    setResignDate(new Date().toISOString().split('T')[0]);
+    setResignReason('');
+    setShowResignModal(true);
+  };
+
+  const handleResign = () => {
+    if (!resigningUser) return;
+
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === resigningUser.id
+          ? {
+              ...u,
+              status: 'resigned',
+              resignationDate: resignDate,
+              remarks: u.remarks
+                ? `${u.remarks}\n离职原因：${resignReason}`
+                : `离职原因：${resignReason}`,
+            }
+          : u
+      )
+    );
+
+    setShowResignModal(false);
+    setResigningUser(null);
+  };
+
+  const handleDelete = (userId: number) => {
+    const user = users.find((u) => u.id === userId);
+    if (user && user.status !== 'resigned') {
+      alert('在职员工不能删除，请先办理离职归档');
+      return;
+    }
+    if (confirm('确定要删除该员工档案吗？此操作不可恢复。')) {
+      setUsers((prev) => prev.filter((u) => u.id !== userId));
+    }
+  };
+
+  const handleReinstate = (userId: number) => {
+    if (confirm('确定要恢复该员工的在职状态吗？')) {
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === userId
+            ? { ...u, status: 'active', resignationDate: undefined }
+            : u
+        )
+      );
+    }
+  };
+
   const userTransferHistory = historyUserId
     ? transferRecords.filter((r) => r.userId === historyUserId).sort((a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -168,12 +400,309 @@ const StaffList = () => {
 
   const allDepartments = flattenDepartments(mockDepartments);
 
+  const renderFormFields = (
+    form: StaffFormData,
+    setForm: (f: StaffFormData) => void,
+    isEdit: boolean = false
+  ) => (
+    <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            姓名 <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={form.realName}
+            onChange={(e) => setForm({ ...form, realName: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="请输入姓名"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            工号 <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={form.employeeId}
+            onChange={(e) => setForm({ ...form, employeeId: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="请输入工号"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+          <input
+            type="text"
+            value={form.username}
+            onChange={(e) => setForm({ ...form, username: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="请输入用户名"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">性别</label>
+          <select
+            value={form.gender}
+            onChange={(e) =>
+              setForm({ ...form, gender: (e.target.value as 'male' | 'female' | '') })
+            }
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">请选择</option>
+            <option value="male">男</option>
+            <option value="female">女</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">联系电话</label>
+          <input
+            type="tel"
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="请输入联系电话"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">邮箱</label>
+          <input
+            type="email"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="请输入邮箱"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            <span className="flex items-center gap-1">
+              <Hash className="w-3.5 h-3.5" />
+              身份证号
+            </span>
+          </label>
+          <input
+            type="text"
+            value={form.idCard}
+            onChange={(e) => setForm({ ...form, idCard: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="请输入身份证号"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">年龄</label>
+          <input
+            type="number"
+            value={form.age}
+            onChange={(e) => setForm({ ...form, age: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="请输入年龄"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            <span className="flex items-center gap-1">
+              <Building2 className="w-3.5 h-3.5" />
+              部门 <span className="text-red-500">*</span>
+            </span>
+          </label>
+          <select
+            value={form.departmentId || ''}
+            onChange={(e) => setForm({ ...form, departmentId: Number(e.target.value) })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">请选择部门</option>
+            {allDepartments.map((dept) => (
+              <option key={dept.id} value={dept.id}>
+                {dept.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            <span className="flex items-center gap-1">
+              <Briefcase className="w-3.5 h-3.5" />
+              岗位
+            </span>
+          </label>
+          <input
+            type="text"
+            value={form.position}
+            onChange={(e) => setForm({ ...form, position: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="请输入岗位"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            <span className="flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5" />
+              入职时间
+            </span>
+          </label>
+          <input
+            type="date"
+            value={form.joinDate}
+            onChange={(e) => setForm({ ...form, joinDate: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">职级</label>
+          <select
+            value={form.level}
+            onChange={(e) => setForm({ ...form, level: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">请选择职级</option>
+            {levelOptions.map((level) => (
+              <option key={level} value={level}>
+                {level}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            <span className="flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5" />
+              考勤规则
+            </span>
+          </label>
+          <select
+            value={form.attendanceRule}
+            onChange={(e) => setForm({ ...form, attendanceRule: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            {attendanceOptions.map((rule) => (
+              <option key={rule} value={rule}>
+                {rule}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            <span className="flex items-center gap-1">
+              <GraduationCap className="w-3.5 h-3.5" />
+              学历
+            </span>
+          </label>
+          <select
+            value={form.education}
+            onChange={(e) => setForm({ ...form, education: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">请选择学历</option>
+            {educationOptions.map((edu) => (
+              <option key={edu} value={edu}>
+                {edu}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">专业</label>
+          <input
+            type="text"
+            value={form.major}
+            onChange={(e) => setForm({ ...form, major: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="请输入专业"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            <span className="flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5" />
+              籍贯
+            </span>
+          </label>
+          <input
+            type="text"
+            value={form.nativePlace}
+            onChange={(e) => setForm({ ...form, nativePlace: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="请输入籍贯"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">紧急联系人</label>
+          <input
+            type="text"
+            value={form.emergencyContact}
+            onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="请输入紧急联系人"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            <span className="flex items-center gap-1">
+              <Phone className="w-3.5 h-3.5" />
+              紧急联系电话
+            </span>
+          </label>
+          <input
+            type="tel"
+            value={form.emergencyPhone}
+            onChange={(e) => setForm({ ...form, emergencyPhone: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="请输入紧急联系电话"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          <span className="flex items-center gap-1">
+            <FileText className="w-3.5 h-3.5" />
+            备注
+          </span>
+        </label>
+        <textarea
+          rows={3}
+          value={form.remarks}
+          onChange={(e) => setForm({ ...form, remarks: e.target.value })}
+          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+          placeholder="请输入备注信息"
+        />
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">员工管理</h1>
-          <p className="text-gray-500 mt-1">管理企业员工信息、档案和部门调配</p>
+          <p className="text-gray-500 mt-1">管理企业员工档案、人事调配和离职归档</p>
         </div>
         <div className="flex items-center gap-3">
           {selectedUserIds.length > 0 && (
@@ -186,7 +715,7 @@ const StaffList = () => {
             </button>
           )}
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={openAddModal}
             className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
           >
             <Plus className="w-4 h-4" />
@@ -222,6 +751,16 @@ const StaffList = () => {
                   </option>
                 ))}
               </select>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="all">全部状态</option>
+                <option value="active">在职</option>
+                <option value="inactive">禁用</option>
+                <option value="resigned">已离职</option>
+              </select>
             </div>
           </div>
           <button className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
@@ -244,17 +783,22 @@ const StaffList = () => {
                   </button>
                 </th>
                 <th className="px-4 py-4 font-medium">员工信息</th>
-                <th className="px-4 py-4 font-medium">当前部门</th>
-                <th className="px-4 py-4 font-medium">岗位</th>
-                <th className="px-4 py-4 font-medium">联系电话</th>
-                <th className="px-4 py-4 font-medium">状态</th>
+                <th className="px-4 py-4 font-medium">部门/岗位</th>
+                <th className="px-4 py-4 font-medium">职级/考勤</th>
                 <th className="px-4 py-4 font-medium">入职时间</th>
+                <th className="px-4 py-4 font-medium">状态</th>
                 <th className="px-4 py-4 font-medium">操作</th>
               </tr>
             </thead>
             <tbody>
               {filteredUsers.map((user) => (
-                <tr key={user.id} className="border-b border-gray-100 hover:bg-gray-50">
+                <tr
+                  key={user.id}
+                  className={cn(
+                    'border-b border-gray-100 hover:bg-gray-50',
+                    user.status === 'resigned' && 'bg-gray-50'
+                  )}
+                >
                   <td className="px-4 py-4">
                     <button onClick={() => toggleSelectUser(user.id)}>
                       {selectedUserIds.includes(user.id) ? (
@@ -266,23 +810,47 @@ const StaffList = () => {
                   </td>
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-medium">
+                      <div
+                        className={cn(
+                          'w-10 h-10 rounded-full flex items-center justify-center text-white font-medium',
+                          user.status === 'resigned'
+                            ? 'bg-gray-400'
+                            : 'bg-gradient-to-br from-blue-500 to-blue-600'
+                        )}
+                      >
                         {user.realName.charAt(0)}
                       </div>
                       <div>
-                        <p className="font-medium text-gray-800">{user.realName}</p>
+                        <p className={cn('font-medium', user.status === 'resigned' ? 'text-gray-400' : 'text-gray-800')}>
+                          {user.realName}
+                        </p>
                         <p className="text-sm text-gray-500">工号：{user.employeeId}</p>
                       </div>
                     </div>
                   </td>
                   <td className="px-4 py-4">
-                    <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-blue-50 text-blue-600 rounded text-sm">
-                      <Building2 className="w-3.5 h-3.5" />
-                      {getDepartmentName(user.departmentId)}
-                    </span>
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-blue-50 text-blue-600 rounded text-sm">
+                        <Building2 className="w-3.5 h-3.5" />
+                        {getDepartmentName(user.departmentId)}
+                      </span>
+                      <p className="text-sm text-gray-500 mt-1">{user.position || '-'}</p>
+                    </div>
                   </td>
-                  <td className="px-4 py-4 text-gray-600">{user.position || '-'}</td>
-                  <td className="px-4 py-4 text-gray-600">{user.phone}</td>
+                  <td className="px-4 py-4">
+                    <div>
+                      <p className="text-gray-800 font-medium">{user.level || '-'}</p>
+                      <p className="text-sm text-gray-500">{user.attendanceRule || '-'}</p>
+                    </div>
+                  </td>
+                  <td className="px-4 py-4">
+                    <div className="text-gray-600 text-sm">
+                      {user.joinDate || '-'}
+                      {user.status === 'resigned' && user.resignationDate && (
+                        <p className="text-red-500 text-xs mt-1">离职：{user.resignationDate}</p>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-4 py-4">
                     <span
                       className={cn(
@@ -293,18 +861,49 @@ const StaffList = () => {
                       {getStatusText(user.status)}
                     </span>
                   </td>
-                  <td className="px-4 py-4 text-gray-600 text-sm">
-                    {formatDateTime(user.createdAt)}
-                  </td>
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-1">
                       <button
-                        onClick={() => openTransferModal(user.id)}
-                        className="p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded"
-                        title="部门调配"
+                        onClick={() => openViewModal(user)}
+                        className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"
+                        title="查看档案"
                       >
-                        <ArrowRight className="w-4 h-4" />
+                        <Eye className="w-4 h-4" />
                       </button>
+                      <button
+                        onClick={() => openEditModal(user)}
+                        className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded"
+                        title="编辑"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      {user.status === 'active' && (
+                        <>
+                          <button
+                            onClick={() => openTransferModal(user.id)}
+                            className="p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded"
+                            title="部门调配"
+                          >
+                            <ArrowRight className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => openResignModal(user)}
+                            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"
+                            title="办理离职"
+                          >
+                            <UserX className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
+                      {user.status === 'resigned' && (
+                        <button
+                          onClick={() => handleReinstate(user.id)}
+                          className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded"
+                          title="恢复在职"
+                        >
+                          <UserCheck className="w-4 h-4" />
+                        </button>
+                      )}
                       <button
                         onClick={() => openHistoryModal(user.id)}
                         className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"
@@ -313,14 +912,9 @@ const StaffList = () => {
                         <History className="w-4 h-4" />
                       </button>
                       <button
-                        className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded"
-                        title="编辑"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
+                        onClick={() => handleDelete(user.id)}
                         className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"
-                        title="删除"
+                        title="删除档案"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -351,6 +945,320 @@ const StaffList = () => {
           </div>
         </div>
       </div>
+
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-800">新增员工档案</h3>
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="p-1 text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {renderFormFields(addForm, setAddForm)}
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleAdd}
+                disabled={!addForm.realName || !addForm.employeeId || !addForm.departmentId}
+                className={cn(
+                  'flex-1 px-4 py-2 rounded-lg text-white',
+                  addForm.realName && addForm.employeeId && addForm.departmentId
+                    ? 'bg-blue-500 hover:bg-blue-600'
+                    : 'bg-gray-300 cursor-not-allowed'
+                )}
+              >
+                确定
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showEditModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-800">编辑员工档案</h3>
+              <button
+                onClick={() => {
+                  setShowEditModal(false);
+                  setEditingUser(null);
+                }}
+                className="p-1 text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {renderFormFields(editForm, setEditForm, true)}
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowEditModal(false);
+                  setEditingUser(null);
+                }}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleEdit}
+                className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+              >
+                保存
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showViewModal && viewingUser && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-semibold text-gray-800">员工档案详情</h3>
+              <button
+                onClick={() => {
+                  setShowViewModal(false);
+                  setViewingUser(null);
+                }}
+                className="p-1 text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-4 mb-6 pb-6 border-b border-gray-200">
+              <div
+                className={cn(
+                  'w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl font-bold',
+                  viewingUser.status === 'resigned'
+                    ? 'bg-gray-400'
+                    : 'bg-gradient-to-br from-blue-500 to-blue-600'
+                )}
+              >
+                {viewingUser.realName.charAt(0)}
+              </div>
+              <div>
+                <h4 className="text-xl font-bold text-gray-800">{viewingUser.realName}</h4>
+                <p className="text-gray-500">工号：{viewingUser.employeeId}</p>
+                <span
+                  className={cn(
+                    'inline-block mt-1 px-2 py-0.5 rounded-full text-xs',
+                    getStatusColor(viewingUser.status)
+                  )}
+                >
+                  {getStatusText(viewingUser.status)}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6">
+              <div>
+                <h5 className="text-sm font-medium text-gray-500 mb-3">基本信息</h5>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">用户名</span>
+                    <span className="text-gray-800">{viewingUser.username}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">性别</span>
+                    <span className="text-gray-800">
+                      {viewingUser.gender === 'male' ? '男' : viewingUser.gender === 'female' ? '女' : '-'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">年龄</span>
+                    <span className="text-gray-800">{viewingUser.age || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">身份证号</span>
+                    <span className="text-gray-800">{viewingUser.idCard || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">联系电话</span>
+                    <span className="text-gray-800">{viewingUser.phone}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">邮箱</span>
+                    <span className="text-gray-800">{viewingUser.email}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">籍贯</span>
+                    <span className="text-gray-800">{viewingUser.nativePlace || '-'}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h5 className="text-sm font-medium text-gray-500 mb-3">工作信息</h5>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">部门</span>
+                    <span className="text-gray-800">{getDepartmentName(viewingUser.departmentId)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">岗位</span>
+                    <span className="text-gray-800">{viewingUser.position || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">职级</span>
+                    <span className="text-gray-800">{viewingUser.level || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">入职时间</span>
+                    <span className="text-gray-800">{viewingUser.joinDate || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">考勤规则</span>
+                    <span className="text-gray-800">{viewingUser.attendanceRule || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">学历</span>
+                    <span className="text-gray-800">{viewingUser.education || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">专业</span>
+                    <span className="text-gray-800">{viewingUser.major || '-'}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-6 border-t border-gray-200">
+              <h5 className="text-sm font-medium text-gray-500 mb-3">紧急联系人</h5>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-gray-500">联系人</span>
+                  <span className="text-gray-800">{viewingUser.emergencyContact || '-'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">联系电话</span>
+                  <span className="text-gray-800">{viewingUser.emergencyPhone || '-'}</span>
+                </div>
+              </div>
+            </div>
+
+            {viewingUser.remarks && (
+              <div className="mt-6 pt-6 border-t border-gray-200">
+                <h5 className="text-sm font-medium text-gray-500 mb-2">备注</h5>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap">{viewingUser.remarks}</p>
+              </div>
+            )}
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowViewModal(false);
+                  setViewingUser(null);
+                }}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
+              >
+                关闭
+              </button>
+              <button
+                onClick={() => {
+                  setShowViewModal(false);
+                  setViewingUser(null);
+                  openEditModal(viewingUser);
+                }}
+                className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+              >
+                编辑档案
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showResignModal && resigningUser && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-lg">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-800">办理离职</h3>
+              <button
+                onClick={() => {
+                  setShowResignModal(false);
+                  setResigningUser(null);
+                }}
+                className="p-1 text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 bg-amber-50 rounded-lg mb-4">
+              <div className="flex items-start gap-2 text-amber-700">
+                <AlertCircle className="w-5 h-5 mt-0.5 shrink-0" />
+                <div>
+                  <p className="font-medium">确定要为「{resigningUser.realName}」办理离职吗？</p>
+                  <p className="text-sm mt-1 text-amber-600">
+                    离职后员工档案将被归档保留，历史数据不会被删除。
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5" />
+                    离职日期
+                  </span>
+                </label>
+                <input
+                  type="date"
+                  value={resignDate}
+                  onChange={(e) => setResignDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <span className="flex items-center gap-1">
+                    <FileText className="w-3.5 h-3.5" />
+                    离职原因
+                  </span>
+                </label>
+                <textarea
+                  rows={3}
+                  value={resignReason}
+                  onChange={(e) => setResignReason(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                  placeholder="请输入离职原因"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowResignModal(false);
+                  setResigningUser(null);
+                }}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleResign}
+                className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+              >
+                确认离职
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showTransferModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -575,68 +1483,6 @@ const StaffList = () => {
                 className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
               >
                 关闭
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl p-6 w-full max-w-lg">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">新增员工</h3>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">姓名</label>
-                <input
-                  type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">工号</label>
-                <input
-                  type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">部门</label>
-                <select className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                  {allDepartments.map((dept) => (
-                    <option key={dept.id} value={dept.id}>
-                      {dept.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">联系电话</label>
-                <input
-                  type="tel"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div className="col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">邮箱</label>
-                <input
-                  type="email"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-            </div>
-            <div className="flex gap-3 mt-6">
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
-              >
-                取消
-              </button>
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
-              >
-                确定
               </button>
             </div>
           </div>

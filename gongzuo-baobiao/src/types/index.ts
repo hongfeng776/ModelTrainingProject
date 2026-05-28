@@ -9,10 +9,23 @@ export interface User {
   departmentId: number;
   roleId: number;
   position: string;
-  status: 'active' | 'inactive';
+  status: 'active' | 'inactive' | 'resigned';
   initialPassword: string;
   createdAt: string;
   customPermissions?: CustomPermissions;
+  joinDate?: string;
+  level?: string;
+  attendanceRule?: string;
+  resignationDate?: string;
+  idCard?: string;
+  gender?: 'male' | 'female';
+  age?: number;
+  education?: string;
+  major?: string;
+  nativePlace?: string;
+  emergencyContact?: string;
+  emergencyPhone?: string;
+  remarks?: string;
 }
 
 export interface CustomPermissions {

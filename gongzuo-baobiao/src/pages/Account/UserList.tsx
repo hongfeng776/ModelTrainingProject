@@ -67,7 +67,7 @@ const UserList = () => {
     departmentId: 2,
     roleId: 3,
     position: '',
-    status: 'active' as 'active' | 'inactive',
+    status: 'active' as 'active' | 'inactive' | 'resigned',
   });
   const [resetPasswordUser, setResetPasswordUser] = useState<User | null>(null);
   const [resetNewPassword, setResetNewPassword] = useState('');
