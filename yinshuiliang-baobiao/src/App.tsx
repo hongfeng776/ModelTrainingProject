@@ -16,10 +16,11 @@ import { ExportPage } from '@/pages/ExportPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { checkAndCleanExpiredGuestData } from '@/utils/guestCleanup';
-import { useSettingsStore } from '@/store';
+import { useSettingsStore, useIntakeStore } from '@/store';
 
 function App() {
-  const { addToast } = useSettingsStore();
+  const { addToast, settings } = useSettingsStore();
+  const { checkAndResetDaily } = useIntakeStore();
 
   useEffect(() => {
     const isExpired = checkAndCleanExpiredGuestData();
@@ -29,7 +30,39 @@ function App() {
         message: '游客数据已过期，已自动清除。请注册账号以永久保存数据' 
       });
     }
-  }, [addToast]);
+
+    if (settings.autoResetDaily) {
+      const wasReset = checkAndResetDaily();
+      if (wasReset) {
+        addToast({
+          type: 'info',
+          message: '新的一天开始啦！今日饮水记录已自动重置',
+        });
+      }
+    }
+  }, [addToast, settings.autoResetDaily, checkAndResetDaily]);
+
+  useEffect(() => {
+    if (!settings.autoResetDaily) return;
+
+    const checkReset = () => {
+      const now = new Date();
+      const [resetHour, resetMinute] = settings.autoResetTime.split(':').map(Number);
+      
+      if (now.getHours() === resetHour && now.getMinutes() === resetMinute) {
+        const wasReset = checkAndResetDaily();
+        if (wasReset) {
+          addToast({
+            type: 'info',
+            message: '新的一天开始啦！今日饮水记录已自动重置',
+          });
+        }
+      }
+    };
+
+    const intervalId = setInterval(checkReset, 60000);
+    return () => clearInterval(intervalId);
+  }, [settings.autoResetDaily, settings.autoResetTime, checkAndResetDaily, addToast]);
 
   return (
     <Router>

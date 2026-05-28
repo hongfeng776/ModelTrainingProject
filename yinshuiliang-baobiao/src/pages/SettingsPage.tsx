@@ -1,21 +1,33 @@
 import { useState } from 'react';
-import { Settings, Bell, Moon, Globe, Database, Shield, Info, Trash2, Download } from 'lucide-react';
+import { Settings, Bell, Moon, Globe, Database, Shield, Info, Trash2, Download, RotateCcw, Clock } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Input';
 import { useSettingsStore, useIntakeStore, useUserStore } from '@/store';
 import { Modal } from '@/components/ui/Modal';
+import { ResetConfirmModal } from '@/components/ui/ResetConfirmModal';
 
 export const SettingsPage = () => {
   const { settings, updateSettings, addToast } = useSettingsStore();
-  const { records, clearAllData } = useIntakeStore();
+  const { records, clearAllData, resetTodayData, getTodayRecords } = useIntakeStore();
   const { user } = useUserStore();
   const [showClearModal, setShowClearModal] = useState(false);
+  const [showResetModal, setShowResetModal] = useState(false);
 
   const handleClearData = () => {
     clearAllData();
     setShowClearModal(false);
     addToast({ type: 'success', message: '所有数据已清除' });
+  };
+
+  const handleResetToday = () => {
+    const count = getTodayRecords().length;
+    resetTodayData();
+    setShowResetModal(false);
+    addToast({
+      type: 'success',
+      message: count > 0 ? `已重置今日数据，删除 ${count} 条记录` : '已重置今日数据',
+    });
   };
 
   const handleExportData = () => {
@@ -111,6 +123,47 @@ export const SettingsPage = () => {
                 />
               </button>
             </div>
+
+            <div className="border-t border-gray-100 pt-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-cyan-100 flex items-center justify-center">
+                    <RotateCcw className="w-5 h-5 text-cyan-600" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-900">每日自动重置</p>
+                    <p className="text-sm text-gray-500">凌晨自动清空当日饮水记录</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => updateSettings({ autoResetDaily: !settings.autoResetDaily })}
+                  className={`w-12 h-6 rounded-full transition-colors ${
+                    settings.autoResetDaily ? 'bg-primary-500' : 'bg-gray-300'
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                      settings.autoResetDaily ? 'translate-x-6' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {settings.autoResetDaily && (
+                <div className="flex items-center justify-between pl-13">
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <Clock className="w-4 h-4" />
+                    <span>重置时间</span>
+                  </div>
+                  <input
+                    type="time"
+                    value={settings.autoResetTime}
+                    onChange={(e) => updateSettings({ autoResetTime: e.target.value })}
+                    className="px-3 py-1.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </Card>
 
@@ -138,9 +191,13 @@ export const SettingsPage = () => {
                 <Download className="w-4 h-4" />
                 导出数据
               </Button>
-              <Button variant="danger" onClick={() => setShowClearModal(true)} className="gap-2">
+              <Button variant="outline" onClick={() => setShowResetModal(true)} className="gap-2">
+                <RotateCcw className="w-4 h-4" />
+                重置今日
+              </Button>
+              <Button variant="danger" onClick={() => setShowClearModal(true)} className="gap-2 col-span-2">
                 <Trash2 className="w-4 h-4" />
-                清除数据
+                清除所有数据
               </Button>
             </div>
           </div>
@@ -217,6 +274,13 @@ export const SettingsPage = () => {
           </div>
         </div>
       </Modal>
+
+      <ResetConfirmModal
+        isOpen={showResetModal}
+        onClose={() => setShowResetModal(false)}
+        onConfirm={handleResetToday}
+        recordCount={getTodayRecords().length}
+      />
     </div>
   );
 };

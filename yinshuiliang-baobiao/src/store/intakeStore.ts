@@ -13,6 +13,7 @@ interface IntakeStore {
   templates: WaterTemplate[];
   filters: IntakeFilter;
   isInitialized: boolean;
+  lastResetDate?: string;
   
   addRecord: (data: Omit<IntakeRecord, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'isManual'>) => void;
   updateRecord: (id: string, updates: Partial<IntakeRecord>) => void;
@@ -41,6 +42,9 @@ interface IntakeStore {
   
   setFilters: (filters: Partial<IntakeFilter>) => void;
   clearFilters: () => void;
+  
+  resetTodayData: () => void;
+  checkAndResetDaily: () => boolean;
   
   clearAllData: () => void;
   initializeMockData: () => void;
@@ -86,6 +90,7 @@ export const useIntakeStore = create<IntakeStore>()(
       ],
       filters: {},
       isInitialized: false,
+      lastResetDate: formatDate(new Date()),
 
       addRecord: (data) => {
         const newRecord: IntakeRecord = {
@@ -274,6 +279,41 @@ export const useIntakeStore = create<IntakeStore>()(
         set({ filters: {} });
       },
 
+      resetTodayData: () => {
+        const today = formatDate(new Date());
+        const todayRecords = get().getTodayRecords();
+        
+        if (todayRecords.length > 0) {
+          const todayRecordIds = todayRecords.map(r => r.id);
+          set((state) => ({
+            records: state.records.filter(r => !todayRecordIds.includes(r.id)),
+            lastResetDate: today,
+          }));
+        } else {
+          set({ lastResetDate: today });
+        }
+      },
+
+      checkAndResetDaily: () => {
+        const today = formatDate(new Date());
+        const lastReset = get().lastResetDate;
+        
+        if (lastReset !== today) {
+          const todayRecords = get().getTodayRecords();
+          if (todayRecords.length > 0) {
+            const todayRecordIds = todayRecords.map(r => r.id);
+            set((state) => ({
+              records: state.records.filter(r => !todayRecordIds.includes(r.id)),
+              lastResetDate: today,
+            }));
+          } else {
+            set({ lastResetDate: today });
+          }
+          return true;
+        }
+        return false;
+      },
+
       initializeMockData: () => {
         const now = new Date();
         const mockRecords: IntakeRecord[] = [];
@@ -369,6 +409,7 @@ export const useIntakeStore = create<IntakeStore>()(
           goals: [defaultGoal],
           reminders: defaultReminders,
           isInitialized: true,
+          lastResetDate: formatDate(new Date()),
         });
       },
 
@@ -391,6 +432,7 @@ export const useIntakeStore = create<IntakeStore>()(
         templates: state.templates,
         filters: state.filters,
         isInitialized: state.isInitialized,
+        lastResetDate: state.lastResetDate,
       }),
     }
   )

@@ -8,6 +8,8 @@ interface SettingsStore {
     language: 'zh-CN' | 'en';
     notifications: boolean;
     darkMode: boolean;
+    autoResetDaily: boolean;
+    autoResetTime: string;
   };
   toasts: ToastMessage[];
   
@@ -25,6 +27,8 @@ export const useSettingsStore = create<SettingsStore>()(
         language: 'zh-CN',
         notifications: true,
         darkMode: false,
+        autoResetDaily: true,
+        autoResetTime: '00:00',
       },
       toasts: [],
 

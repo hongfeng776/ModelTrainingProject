@@ -96,6 +96,31 @@ export interface Project {
 
 export type TaskType = 'development' | 'design' | 'testing' | 'research' | 'meeting' | 'training' | 'other';
 
+export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'overdue' | 'terminated';
+
+export interface TaskAssignment {
+  id: number;
+  taskId: number;
+  assigneeId: number;
+  assignedBy: number;
+  assignedAt: string;
+  status: 'active' | 'withdrawn';
+  withdrawnAt?: string;
+  withdrawnBy?: number;
+  withdrawReason?: string;
+}
+
+export interface TaskStatusChangeLog {
+  id: number;
+  taskId: number;
+  oldStatus: TaskStatus;
+  newStatus: TaskStatus;
+  changedBy: number;
+  changedAt: string;
+  changeReason?: string;
+  isForced: boolean;
+}
+
 export interface TaskVersion {
   id: number;
   taskId: number;
@@ -122,9 +147,10 @@ export interface Task {
   projectId: number;
   taskType: TaskType;
   assigneeId: number;
+  assigneeIds: number[];
   creatorId: number;
   priority: 'low' | 'medium' | 'high' | 'urgent';
-  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  status: TaskStatus;
   startDate: string;
   endDate: string;
   estimatedHours: number;

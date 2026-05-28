@@ -1,19 +1,22 @@
-import { useState } from 'react';
-import { Droplets, Plus, Minus, Clock, Coffee, GlassWater, Wine, ThermometerSun, MessageSquare, Zap } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Droplets, Plus, Minus, Clock, Coffee, GlassWater, Wine, ThermometerSun, MessageSquare, Zap, RotateCcw } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Input';
 import { WaterProgressRing } from '@/components/charts/WaterProgressRing';
+import { ResetConfirmModal } from '@/components/ui/ResetConfirmModal';
 import { useIntakeStore, useSettingsStore } from '@/store';
 import { WATER_TYPES, QUICK_AMOUNTS } from '@/constants/config';
 import { formatDateTime } from '@/utils/date';
+import { getTodayRecords } from '@/utils/health';
+import { WaterType } from '@/types';
 
 export const IntakePage = () => {
-  const { addRecord, goals, records } = useIntakeStore();
+  const { addRecord, goals, records, resetTodayData } = useIntakeStore();
   const { addToast } = useSettingsStore();
+  const [showResetModal, setShowResetModal] = useState(false);
   
   const [amount, setAmount] = useState(200);
-  const [waterType, setWaterType] = useState('water');
+  const [waterType, setWaterType] = useState<string>('water');
   const [intakeTime, setIntakeTime] = useState(new Date().toISOString().slice(0, 16));
   const [note, setNote] = useState('');
 
@@ -22,6 +25,7 @@ export const IntakePage = () => {
     .filter(r => new Date(r.intakeTime).toDateString() === new Date().toDateString())
     .reduce((sum, r) => sum + r.amountMl, 0);
   const percentage = activeGoal ? Math.min(100, (todayTotal / activeGoal.dailyTargetMl) * 100) : 0;
+  void percentage;
 
   const handleAmountChange = (delta: number) => {
     setAmount(prev => Math.max(50, Math.min(2000, prev + delta)));
@@ -39,7 +43,7 @@ export const IntakePage = () => {
 
     addRecord({
       amountMl: amount,
-      waterType: waterType as any,
+      waterType: waterType as WaterType,
       intakeTime: new Date(intakeTime),
       source: 'manual',
       note: note.trim() || undefined,
@@ -60,6 +64,19 @@ export const IntakePage = () => {
     addToast({ type: 'success', message: `快捷记录 ${quickAmount}ml 白开水` });
   };
 
+  const todayRecordCount = useMemo(() => {
+    return getTodayRecords(records).length;
+  }, [records]);
+
+  const handleReset = () => {
+    const count = todayRecordCount;
+    resetTodayData();
+    addToast({
+      type: 'success',
+      message: count > 0 ? `已重置今日数据，删除 ${count} 条记录` : '已重置今日数据',
+    });
+  };
+
   const waterTypeIcons: Record<string, React.ElementType> = {
     water: Droplets,
     tea: Coffee,
@@ -72,9 +89,19 @@ export const IntakePage = () => {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">饮水录入</h1>
-        <p className="text-gray-500 mt-1">快速记录您的饮水数据</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">饮水录入</h1>
+          <p className="text-gray-500 mt-1">快速记录您的饮水数据</p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => setShowResetModal(true)}
+          className="gap-2"
+        >
+          <RotateCcw className="w-4 h-4" />
+          重置今日
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -291,6 +318,13 @@ export const IntakePage = () => {
           </table>
         </div>
       </Card>
+
+      <ResetConfirmModal
+        isOpen={showResetModal}
+        onClose={() => setShowResetModal(false)}
+        onConfirm={handleReset}
+        recordCount={todayRecordCount}
+      />
     </div>
   );
 };

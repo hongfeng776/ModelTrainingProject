@@ -1,11 +1,12 @@
-import { useMemo } from 'react';
-import { Droplets, TrendingUp, Target, Calendar, Clock, AlertTriangle } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Droplets, TrendingUp, Target, Calendar, AlertTriangle, RotateCcw } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { WaterProgressRing } from '@/components/charts/WaterProgressRing';
 import { StatisticsChart } from '@/components/charts/StatisticsChart';
 import { IntakeHeatmap } from '@/components/charts/IntakeHeatmap';
 import { HealthGauge } from '@/components/charts/HealthGauge';
+import { ResetConfirmModal } from '@/components/ui/ResetConfirmModal';
 import { useIntakeStore, useUserStore, useSettingsStore } from '@/store';
 import { calculateHealthScore, getTodayRecords, getTodayTotal, getWeeklyStats } from '@/utils/health';
 import { formatDate, getCurrentTimePeriod } from '@/utils/date';
@@ -13,8 +14,10 @@ import { useNavigate } from 'react-router-dom';
 
 export const DashboardPage = () => {
   const navigate = useNavigate();
-  const { records, goals, templates } = useIntakeStore();
+  const { records, goals, resetTodayData } = useIntakeStore();
   const { user } = useUserStore();
+  const { addToast } = useSettingsStore();
+  const [showResetModal, setShowResetModal] = useState(false);
 
   const stats = useMemo(() => {
     const todayRecords = getTodayRecords(records);
@@ -44,7 +47,6 @@ export const DashboardPage = () => {
 
   const quickAmounts = [200, 300, 500];
   const { addRecord } = useIntakeStore();
-  const { addToast } = useSettingsStore();
 
   const handleQuickAdd = (amount: number) => {
     addRecord({
@@ -54,6 +56,19 @@ export const DashboardPage = () => {
       source: 'manual',
     });
     addToast({ type: 'success', message: `已记录 ${amount}ml 饮水` });
+  };
+
+  const todayRecordCount = useMemo(() => {
+    return getTodayRecords(records).length;
+  }, [records]);
+
+  const handleReset = () => {
+    const count = todayRecordCount;
+    resetTodayData();
+    addToast({
+      type: 'success',
+      message: count > 0 ? `已重置今日数据，删除 ${count} 条记录` : '已重置今日数据',
+    });
   };
 
   return (
@@ -67,10 +82,20 @@ export const DashboardPage = () => {
             {formatDate(new Date())} · {stats.timePeriod.tip}
           </p>
         </div>
-        <Button onClick={() => navigate('/intake')} className="gap-2">
-          <Droplets className="w-4 h-4" />
-          快速记录
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setShowResetModal(true)}
+            className="gap-2"
+          >
+            <RotateCcw className="w-4 h-4" />
+            重置今日
+          </Button>
+          <Button onClick={() => navigate('/intake')} className="gap-2">
+            <Droplets className="w-4 h-4" />
+            快速记录
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -284,6 +309,13 @@ export const DashboardPage = () => {
           </div>
         </Card>
       </div>
+
+      <ResetConfirmModal
+        isOpen={showResetModal}
+        onClose={() => setShowResetModal(false)}
+        onConfirm={handleReset}
+        recordCount={todayRecordCount}
+      />
     </div>
   );
 };
