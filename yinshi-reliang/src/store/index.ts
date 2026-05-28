@@ -411,6 +411,18 @@ export const useAppStore = create<AppState>((set, get) => ({
       };
     }),
 
+  updateCustomFood: (foodId, updates) =>
+    set((state) => {
+      const updatedCustomFoods = state.customFoods.map((f) =>
+        f.id === foodId ? { ...f, ...updates } : f
+      );
+      saveCustomFoods(updatedCustomFoods);
+      return {
+        customFoods: updatedCustomFoods,
+        foods: [...state.officialFoods, ...updatedCustomFoods],
+      };
+    }),
+
   searchFoods: (keyword, category) => {
     const state = get();
     let results = state.foods;
