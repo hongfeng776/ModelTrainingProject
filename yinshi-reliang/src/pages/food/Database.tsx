@@ -3,6 +3,7 @@ import { Search, Plus, Trash2, Database, Crown } from 'lucide-react';
 import { Card, Input, Select, Tag, Modal, Form, InputNumber, Button, message, Table, Popconfirm, Statistic, Row, Col } from 'antd';
 import { useAppStore } from '@/store';
 import { FOOD_CATEGORIES, FOOD_CATEGORY_META, Food, FoodCategory } from '@/types';
+import { FoodImage, optimizeImageUrl } from '@/components/FoodImage';
 
 const { Option } = Select;
 
@@ -64,13 +65,11 @@ export default function FoodDatabase() {
       key: 'name',
       render: (text: string, record: Food) => (
         <div className="flex items-center gap-3">
-          <img
-            src={record.image || 'https://via.placeholder.com/48'}
+          <FoodImage
+            src={optimizeImageUrl(record.image || '', 'small')}
             alt={text}
-            className="w-12 h-12 rounded-lg object-cover"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = 'https://via.placeholder.com/48';
-            }}
+            category={record.category}
+            size="md"
           />
           <div>
             <div className="font-medium text-gray-800 flex items-center gap-2">

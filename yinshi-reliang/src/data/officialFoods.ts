@@ -425,7 +425,7 @@ function generateOfficialFoods(): Food[] {
         const baseName = template.baseName;
         const imagePrompt = imagePrompts[template.category] || 'food';
         const encodedPrompt = encodeURIComponent(`${displayName} ${imagePrompt}`);
-        const imageUrl = `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodedPrompt}&image_size=square_hd`;
+        const imageUrl = `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodedPrompt}&image_size=square`;
 
         const food: Food = {
           id,

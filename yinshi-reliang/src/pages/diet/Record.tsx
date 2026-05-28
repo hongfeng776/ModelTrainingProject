@@ -4,6 +4,7 @@ import { Plus, Trash2, Calendar, Clock, Crown, Search } from 'lucide-react';
 import { Card, Button, Tabs, List, Tag, Modal, Select, InputNumber, message, DatePicker, Input } from 'antd';
 import { useAppStore } from '@/store';
 import { MEAL_TYPES, MealType, FOOD_CATEGORIES, FoodCategory, FOOD_CATEGORY_META } from '@/types';
+import { FoodImage, optimizeImageUrl } from '@/components/FoodImage';
 import dayjs from 'dayjs';
 
 const { Option } = Select;
@@ -407,13 +408,11 @@ export default function DietRecord() {
           {selectedFoodData && (
             <div className="p-4 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg border border-emerald-100">
               <div className="flex items-start gap-3">
-                <img
-                  src={selectedFoodData.image || 'https://via.placeholder.com/48'}
+                <FoodImage
+                  src={optimizeImageUrl(selectedFoodData.image || '', 'small')}
                   alt={selectedFoodData.name}
-                  className="w-12 h-12 rounded-lg object-cover"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = 'https://via.placeholder.com/48';
-                  }}
+                  category={selectedFoodData.category}
+                  size="md"
                 />
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
