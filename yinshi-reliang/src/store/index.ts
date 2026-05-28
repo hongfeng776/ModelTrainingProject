@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { User, Food, DietRecord, NutritionGoal, Recipe, Alert, DailyStats, MealType, FoodCategory } from '@/types';
+import { User, Food, DietRecord, NutritionGoal, Recipe, Alert, DailyStats, MealType, FoodCategory, Meal, DEFAULT_MEALS } from '@/types';
 import {
   mockUser,
   mockDietRecords,
@@ -146,6 +146,7 @@ interface AppState {
   officialFoods: Food[];
   customFoods: Food[];
   foods: Food[];
+  meals: Meal[];
   dietRecords: DietRecord[];
   nutritionGoal: NutritionGoal;
   recipes: Recipe[];
@@ -187,6 +188,13 @@ interface AppState {
   getMealRecords: (mealType: MealType) => DietRecord | undefined;
   getOfficialFoodCount: () => number;
   getCustomFoodCount: () => number;
+  getMeals: () => Meal[];
+  getMealByValue: (value: string) => Meal | undefined;
+  addMeal: (meal: Omit<Meal, 'id' | 'isDefault' | 'sortOrder'>) => void;
+  updateMeal: (mealId: string, updates: Partial<Meal>) => void;
+  deleteMeal: (mealId: string) => boolean;
+  reorderMeals: (mealIds: string[]) => void;
+  resetMealsToDefault: () => void;
 }
 
 const initialSettings = loadSettings();
@@ -220,8 +228,31 @@ const saveCustomFoods = (foods: Food[]) => {
   }
 };
 
+const MEALS_KEY = 'diet-system-meals';
+
+const loadMeals = (): Meal[] => {
+  try {
+    const saved = localStorage.getItem(MEALS_KEY);
+    if (saved) {
+      return JSON.parse(saved);
+    }
+  } catch (e) {
+    console.error('Failed to load meals:', e);
+  }
+  return DEFAULT_MEALS;
+};
+
+const saveMeals = (meals: Meal[]) => {
+  try {
+    localStorage.setItem(MEALS_KEY, JSON.stringify(meals));
+  } catch (e) {
+    console.error('Failed to save meals:', e);
+  }
+};
+
 const initialCustomFoods = loadCustomFoods();
 const initialFoods = [...officialFoods, ...initialCustomFoods];
+const initialMeals = loadMeals();
 
 export const useAppStore = create<AppState>((set, get) => ({
   users: initialUsers,
@@ -230,6 +261,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   officialFoods: officialFoods,
   customFoods: initialCustomFoods,
   foods: initialFoods,
+  meals: initialMeals,
   dietRecords: mockDietRecords,
   nutritionGoal: mockNutritionGoal,
   recipes: mockRecipes,
@@ -681,5 +713,74 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   getMealRecords: (mealType) => {
     return get().getTodayRecords().find((r) => r.mealType === mealType);
+  },
+
+  getMeals: () => {
+    return [...get().meals].sort((a, b) => a.sortOrder - b.sortOrder);
+  },
+
+  getMealByValue: (value) => {
+    return get().meals.find((m) => m.value === value);
+  },
+
+  addMeal: (meal) => {
+    const newMeal: Meal = {
+      ...meal,
+      id: `meal_${Date.now().toString(36)}`,
+      isDefault: false,
+      sortOrder: get().meals.length + 1,
+    };
+    set((state) => {
+      const updatedMeals = [...state.meals, newMeal];
+      saveMeals(updatedMeals);
+      return { meals: updatedMeals };
+    });
+  },
+
+  updateMeal: (mealId, updates) => {
+    set((state) => {
+      const updatedMeals = state.meals.map((m) =>
+        m.id === mealId ? { ...m, ...updates } : m
+      );
+      saveMeals(updatedMeals);
+      return { meals: updatedMeals };
+    });
+  },
+
+  deleteMeal: (mealId) => {
+    const meal = get().meals.find((m) => m.id === mealId);
+    if (!meal || meal.isDefault) {
+      return false;
+    }
+    set((state) => {
+      const updatedMeals = state.meals.filter((m) => m.id !== mealId);
+      saveMeals(updatedMeals);
+      return { meals: updatedMeals };
+    });
+    return true;
+  },
+
+  reorderMeals: (mealIds) => {
+    set((state) => {
+      const updatedMeals = mealIds.map((id, index) => {
+        const meal = state.meals.find((m) => m.id === id);
+        return meal ? { ...meal, sortOrder: index + 1 } : null;
+      }).filter(Boolean) as Meal[];
+      
+      const remainingMeals = state.meals
+        .filter((m) => !mealIds.includes(m.id))
+        .map((m, index) => ({ ...m, sortOrder: updatedMeals.length + index + 1 }));
+      
+      const finalMeals = [...updatedMeals, ...remainingMeals];
+      saveMeals(finalMeals);
+      return { meals: finalMeals };
+    });
+  },
+
+  resetMealsToDefault: () => {
+    set(() => {
+      saveMeals(DEFAULT_MEALS);
+      return { meals: [...DEFAULT_MEALS] };
+    });
   },
 }));

@@ -17,15 +17,131 @@ export const APP_CONFIG = {
   },
 };
 
-export const WATER_TYPES: { value: WaterType; label: string; color: string; icon: string }[] = [
-  { value: 'water', label: '白开水', color: '#1E88E5', icon: 'droplet' },
-  { value: 'tea', label: '茶水', color: '#8D6E63', icon: 'coffee' },
-  { value: 'coffee', label: '咖啡', color: '#5D4037', icon: 'coffee' },
-  { value: 'juice', label: '果汁', color: '#FF7043', icon: 'glass-water' },
-  { value: 'milk', label: '牛奶', color: '#90A4AE', icon: 'milk' },
-  { value: 'soda', label: '饮料', color: '#E91E63', icon: 'wine' },
-  { value: 'soup', label: '汤品', color: '#FFA726', icon: 'soup' },
-  { value: 'other', label: '其他', color: '#9E9E9E', icon: 'glass-water' },
+export interface WaterNutrition {
+  calories: number;
+  caloriesLevel: 'low' | 'medium' | 'high';
+  protein: number;
+  carbs: number;
+  fat: number;
+  caffeine?: number;
+  sugar?: number;
+  sodium?: number;
+  calcium?: number;
+  vitaminC?: number;
+  benefits: string[];
+  tips: string;
+  animation: string;
+  description: string;
+}
+
+export const WATER_NUTRITION: Record<string, WaterNutrition> = {
+  water: {
+    calories: 0,
+    caloriesLevel: 'low',
+    protein: 0,
+    carbs: 0,
+    fat: 0,
+    benefits: ['补充水分', '促进新陈代谢', '帮助排毒'],
+    tips: '最佳饮品，建议每日足量饮用',
+    animation: 'bubbles',
+    description: '纯净的白开水是最健康的选择，零热量零负担',
+  },
+  tea: {
+    calories: 3,
+    caloriesLevel: 'low',
+    protein: 0,
+    carbs: 0.8,
+    fat: 0,
+    caffeine: 25,
+    benefits: ['富含茶多酚', '抗氧化', '提神醒脑'],
+    tips: '绿茶比红茶含有更多的抗氧化物质',
+    animation: 'steam',
+    description: '清香淡雅，富含天然抗氧化成分',
+  },
+  coffee: {
+    calories: 2,
+    caloriesLevel: 'low',
+    protein: 0.1,
+    carbs: 0,
+    fat: 0,
+    caffeine: 95,
+    benefits: ['提神醒脑', '促进代谢', '提高注意力'],
+    tips: '建议每天不超过3杯，下午4点后避免饮用',
+    animation: 'steam',
+    description: '浓郁香醇的咖啡，提神醒脑的好帮手',
+  },
+  juice: {
+    calories: 46,
+    caloriesLevel: 'medium',
+    protein: 0.5,
+    carbs: 11,
+    fat: 0.2,
+    sugar: 10,
+    vitaminC: 25,
+    benefits: ['补充维生素', '提供能量', '口感美味'],
+    tips: '鲜榨果汁比市售果汁更健康，注意控制摄入量',
+    animation: 'fruits',
+    description: '新鲜水果榨取，富含天然维生素',
+  },
+  milk: {
+    calories: 54,
+    caloriesLevel: 'medium',
+    protein: 3.2,
+    carbs: 5,
+    fat: 3.3,
+    calcium: 120,
+    benefits: ['补充钙质', '优质蛋白', '促进骨骼健康'],
+    tips: '选择低脂牛奶可减少热量摄入',
+    animation: 'waves',
+    description: '营养丰富的牛奶，钙质的最佳来源',
+  },
+  soda: {
+    calories: 42,
+    caloriesLevel: 'high',
+    protein: 0,
+    carbs: 11,
+    fat: 0,
+    sugar: 11,
+    sodium: 15,
+    benefits: ['口感刺激', '解暑降温'],
+    tips: '高糖分，建议少喝或不喝',
+    animation: 'fizz',
+    description: '碳酸饮料，口感刺激但糖分较高',
+  },
+  soup: {
+    calories: 30,
+    caloriesLevel: 'low',
+    protein: 2,
+    carbs: 4,
+    fat: 1,
+    sodium: 200,
+    benefits: ['补充水分', '暖胃滋补', '易于消化'],
+    tips: '注意控制盐分，清淡更佳',
+    animation: 'steam',
+    description: '温暖滋补的汤品，养生佳品',
+  },
+  other: {
+    calories: 20,
+    caloriesLevel: 'medium',
+    protein: 0,
+    carbs: 5,
+    fat: 0,
+    benefits: ['补充水分'],
+    tips: '请根据具体饮品成分评估健康影响',
+    animation: 'generic',
+    description: '其他类型饮品',
+  },
+};
+
+export const WATER_TYPES: { value: WaterType; label: string; color: string; icon: string; englishName: string }[] = [
+  { value: 'water', label: '白开水', color: '#1E88E5', icon: 'droplet', englishName: 'Water' },
+  { value: 'tea', label: '茶水', color: '#8D6E63', icon: 'coffee', englishName: 'Green Tea' },
+  { value: 'coffee', label: '咖啡', color: '#5D4037', icon: 'coffee', englishName: 'Coffee' },
+  { value: 'juice', label: '果汁', color: '#FF7043', icon: 'glass-water', englishName: 'Juice' },
+  { value: 'milk', label: '牛奶', color: '#90A4AE', icon: 'milk', englishName: 'Milk' },
+  { value: 'soda', label: '饮料', color: '#E91E63', icon: 'wine', englishName: 'Soda' },
+  { value: 'soup', label: '汤品', color: '#FFA726', icon: 'soup', englishName: 'Soup' },
+  { value: 'other', label: '其他', color: '#9E9E9E', icon: 'glass-water', englishName: 'Other' },
 ];
 
 export const QUICK_AMOUNTS = [100, 200, 300, 500];

@@ -125,4 +125,61 @@ body {
   .gradient-success {
     background: linear-gradient(135deg, #4caf50 0%, #2e7d32 100%);
   }
+
+  /* Animations */
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0);
+      opacity: 0.6;
+    }
+    50% {
+      transform: translateY(-20px);
+      opacity: 0.3;
+    }
+  }
+
+  @keyframes steam {
+    0% {
+      transform: translateY(0) scale(1);
+      opacity: 0.4;
+    }
+    100% {
+      transform: translateY(-30px) scale(1.5);
+      opacity: 0;
+    }
+  }
+
+  @keyframes spin-slow {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes wave {
+    0%, 100% {
+      transform: translateX(-25%) translateY(0);
+    }
+    50% {
+      transform: translateX(0) translateY(-5px);
+    }
+  }
+
+  .animate-float {
+    animation: float 2s ease-in-out infinite;
+  }
+
+  .animate-steam {
+    animation: steam 2s ease-out infinite;
+  }
+
+  .animate-spin-slow {
+    animation: spin-slow 4s linear infinite;
+  }
+
+  .animate-wave {
+    animation: wave 3s ease-in-out infinite;
+  }
 }

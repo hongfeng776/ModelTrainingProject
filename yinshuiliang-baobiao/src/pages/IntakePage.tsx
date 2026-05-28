@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { WaterProgressRing } from '@/components/charts/WaterProgressRing';
 import { ResetConfirmModal } from '@/components/ui/ResetConfirmModal';
+import { WaterTypeDetailCard } from '@/components/ui/WaterTypeDetailCard';
 import { useIntakeStore, useSettingsStore } from '@/store';
 import { WATER_TYPES, QUICK_AMOUNTS } from '@/constants/config';
 import { formatDateTime } from '@/utils/date';
@@ -138,12 +139,12 @@ export const IntakePage = () => {
                       onClick={() => setWaterType(type.value)}
                       className={`flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all ${
                         waterType === type.value
-                          ? 'border-primary-500 bg-primary-50'
+                          ? 'border-primary-500 bg-primary-50 ring-2 ring-primary-200'
                           : 'border-gray-100 hover:border-gray-200 bg-white'
                       }`}
                     >
-                      <Icon className={`w-6 h-6 ${
-                        waterType === type.value ? 'text-primary-600' : 'text-gray-400'
+                      <Icon className={`w-6 h-6 transition-all ${
+                        waterType === type.value ? 'text-primary-600 scale-110' : 'text-gray-400'
                       }`} />
                       <span className={`text-xs font-medium ${
                         waterType === type.value ? 'text-primary-700' : 'text-gray-600'
@@ -153,6 +154,10 @@ export const IntakePage = () => {
                     </button>
                   );
                 })}
+              </div>
+              
+              <div className="mt-5 animate-fade-in">
+                <WaterTypeDetailCard waterType={waterType} amount={amount} />
               </div>
             </div>
 

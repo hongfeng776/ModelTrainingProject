@@ -13,9 +13,10 @@ import {
   RefreshCw,
   UserPlus,
   UserMinus,
+  Archive,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockTasks, mockUsers, mockProjects, taskTypeOptions } from '@/mock';
+import { mockTasks, mockUsers, mockProjects, taskTypeOptions, mockTaskDeleteRecords } from '@/mock';
 import { Task } from '@/types';
 import {
   formatDate,
@@ -30,6 +31,7 @@ import { cn } from '@/lib/utils';
 import useUserStore from '@/store/useUserStore';
 import TaskStatusUpdate from './TaskStatusUpdate';
 import TaskWithdrawAssign from './TaskWithdrawAssign';
+import TaskDeleteConfirm from './TaskDeleteConfirm';
 
 const TaskList = () => {
   const navigate = useNavigate();
@@ -43,6 +45,7 @@ const TaskList = () => {
 
   const [statusUpdateTask, setStatusUpdateTask] = useState<Task | null>(null);
   const [withdrawAssignTask, setWithdrawAssignTask] = useState<Task | null>(null);
+  const [deleteTask, setDeleteTask] = useState<Task | null>(null);
 
   const canCreateTask = hasPermission('task:create') || hasPermission('task:manage');
   const canEditTask = hasPermission('task:manage');
@@ -100,6 +103,20 @@ const TaskList = () => {
           <p className="text-gray-500 mt-1">查看和管理所有任务</p>
         </div>
         <div className="flex items-center gap-2">
+          {canManageTask && (
+            <button
+              onClick={() => navigate('/task/recycle-bin')}
+              className="flex items-center gap-2 px-4 py-2 border border-gray-400 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors relative"
+            >
+              <Archive className="w-4 h-4" />
+              回收站
+              {mockTaskDeleteRecords.filter((r) => r.status === 'in_recycle_bin').length > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+                  {mockTaskDeleteRecords.filter((r) => r.status === 'in_recycle_bin').length}
+                </span>
+              )}
+            </button>
+          )}
           {canAssignTask && (
             <button
               onClick={() => navigate('/task/batch-assign')}
@@ -303,7 +320,11 @@ const TaskList = () => {
                       </button>
                     )}
                     {canManageTask && (
-                      <button className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded">
+                      <button
+                        onClick={() => setDeleteTask(task)}
+                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"
+                        title="删除任务"
+                      >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     )}
@@ -342,6 +363,14 @@ const TaskList = () => {
         <TaskWithdrawAssign
           task={withdrawAssignTask}
           onClose={() => setWithdrawAssignTask(null)}
+          onSuccess={refreshTasks}
+        />
+      )}
+
+      {deleteTask && (
+        <TaskDeleteConfirm
+          task={deleteTask}
+          onClose={() => setDeleteTask(null)}
           onSuccess={refreshTasks}
         />
       )}

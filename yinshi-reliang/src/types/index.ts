@@ -40,7 +40,18 @@ export interface Food {
   userId?: string;
 }
 
-export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export interface Meal {
+  id: string;
+  value: string;
+  label: string;
+  icon: string;
+  isDefault: boolean;
+  sortOrder: number;
+  reminderTime?: string;
+  description?: string;
+}
+
+export type MealType = string;
 
 export interface DietRecordItem {
   id: string;
@@ -128,12 +139,7 @@ export interface DailyStats {
   carbs: number;
 }
 
-export interface MealDistribution {
-  breakfast: number;
-  lunch: number;
-  dinner: number;
-  snack: number;
-}
+export type MealDistribution = Record<string, number>;
 
 export const FOOD_CATEGORIES = [
   '主食',
@@ -164,6 +170,13 @@ export const ACTIVITY_LEVELS = [
   { value: 1.375, label: '轻度活动', description: '每周运动1-3天' },
   { value: 1.55, label: '中度活动', description: '每周运动3-5天' },
   { value: 1.725, label: '高强度活动', description: '每周运动6-7天' },
+];
+
+export const DEFAULT_MEALS: Meal[] = [
+  { id: 'default_breakfast', value: 'breakfast', label: '早餐', icon: '🌅', isDefault: true, sortOrder: 1, reminderTime: '08:00', description: '早上的第一餐' },
+  { id: 'default_lunch', value: 'lunch', label: '午餐', icon: '☀️', isDefault: true, sortOrder: 2, reminderTime: '12:30', description: '中午的正餐' },
+  { id: 'default_dinner', value: 'dinner', label: '晚餐', icon: '🌙', isDefault: true, sortOrder: 3, reminderTime: '18:30', description: '晚上的正餐' },
+  { id: 'default_snack', value: 'snack', label: '加餐', icon: '🍎', isDefault: true, sortOrder: 4, reminderTime: '15:00', description: '两餐之间的补充餐' },
 ];
 
 export const MEAL_TYPES: { value: MealType; label: string; icon: string }[] = [
