@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Search,
   Calendar,
@@ -119,11 +119,11 @@ const StackedTag = ({ filter, index, onRemove }: { filter: FilterValue; index: n
   );
 };
 
-const PageFlipContainer = ({ children, isFlipping, flipKey }: { children: React.ReactNode; isFlipping: boolean; flipKey: number }) => {
+const PageFlipContainer = ({ children, flipKey }: { children: React.ReactNode; flipKey: number }) => {
   return (
     <div
       key={flipKey}
-      className={`relative ${isFlipping ? 'animate-pageFlip' : ''}`}
+      className="relative animate-pageFlip"
       style={{
         perspective: '1500px',
         transformStyle: 'preserve-3d',
@@ -134,14 +134,15 @@ const PageFlipContainer = ({ children, isFlipping, flipKey }: { children: React.
   );
 };
 
-const RowStaggerIn = ({ children, index, baseDelay = 0 }: { children: React.ReactNode; index: number; baseDelay?: number }) => {
+const RowStaggerIn = ({ children, index, animationKey }: { children: React.ReactNode; index: number; animationKey: number }) => {
   const [visible, setVisible] = useState(false);
-  const delay = baseDelay + index * 80;
+  const delay = index * 80;
 
   useEffect(() => {
+    setVisible(false);
     const t = setTimeout(() => setVisible(true), delay);
     return () => clearTimeout(t);
-  }, [delay]);
+  }, [delay, animationKey]);
 
   return (
     <div
@@ -156,10 +157,22 @@ const RowStaggerIn = ({ children, index, baseDelay = 0 }: { children: React.Reac
   );
 };
 
-const IconConverge = ({ activeFilters, onComplete }: { activeFilters: FilterValue[]; onComplete: () => void }) => {
+const IconConverge = ({
+  activeFilters,
+  onComplete,
+  convergeKey,
+}: {
+  activeFilters: FilterValue[];
+  onComplete: () => void;
+  convergeKey: number;
+}) => {
   const [phase, setPhase] = useState(0);
 
   useEffect(() => {
+    setPhase(0);
+    if (activeFilters.length <= 1) {
+      return;
+    }
     const t1 = setTimeout(() => setPhase(1), 200);
     const t2 = setTimeout(() => setPhase(2), 700);
     const t3 = setTimeout(() => {
@@ -171,9 +184,9 @@ const IconConverge = ({ activeFilters, onComplete }: { activeFilters: FilterValu
       clearTimeout(t2);
       clearTimeout(t3);
     };
-  }, [activeFilters.length, onComplete]);
+  }, [convergeKey, activeFilters.length, onComplete]);
 
-  if (phase >= 3 || activeFilters.length === 0) return null;
+  if (phase >= 3 || activeFilters.length <= 1) return null;
 
   return (
     <div className="absolute inset-0 flex items-center justify-center bg-white/90 backdrop-blur-sm z-20 rounded-xl">
@@ -187,11 +200,8 @@ const IconConverge = ({ activeFilters, onComplete }: { activeFilters: FilterValu
           const startX = Math.cos(startAngle) * 50;
           const startY = Math.sin(startAngle) * 50;
 
-          const endX = 0;
-          const endY = 0;
-
-          const x = phase >= 1 ? endX : startX;
-          const y = phase >= 1 ? endY : startY;
+          const x = phase >= 1 ? 0 : startX;
+          const y = phase >= 1 ? 0 : startY;
           const scale = phase >= 2 ? 1.2 : 1;
           const opacity = phase >= 2 ? 0 : 1;
 
@@ -227,6 +237,8 @@ const QueryDetail = () => {
   const [isQuerying, setIsQuerying] = useState(false);
   const [showConverge, setShowConverge] = useState(false);
   const [pageFlipKey, setPageFlipKey] = useState(0);
+  const [convergeKey, setConvergeKey] = useState(0);
+  const [rowAnimationKey, setRowAnimationKey] = useState(0);
   const [results, setResults] = useState<QueryResult>({ workhours: [], tasks: [] });
   const [hasQueried, setHasQueried] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -237,6 +249,7 @@ const QueryDetail = () => {
   const [departmentValue, setDepartmentValue] = useState('');
 
   const pageSize = 8;
+  const isQueryingRef = useRef(false);
 
   const deptOptions = useMemo(() => flattenDepartments(mockDepartments), []);
 
@@ -261,15 +274,7 @@ const QueryDetail = () => {
     return candidateUsers.map((u) => u.id);
   }, [filters]);
 
-  const executeQuery = useCallback(() => {
-    if (filters.length === 0) return;
-
-    setIsQuerying(true);
-    setShowConverge(true);
-    setCurrentPage(1);
-  }, [filters]);
-
-  const onConvergeComplete = useCallback(() => {
+  const doQuery = useCallback(() => {
     const dateFilter = filters.find((f) => f.type === 'date');
     const dateRange = dateFilter?.value ? dateFilter.value.split('~') : [];
 
@@ -294,9 +299,31 @@ const QueryDetail = () => {
       setHasQueried(true);
       setShowConverge(false);
       setIsQuerying(false);
+      isQueryingRef.current = false;
       setPageFlipKey((k) => k + 1);
+      setRowAnimationKey((k) => k + 1);
     }, 300);
   }, [filters, activeUserIds]);
+
+  const handleConvergeComplete = useCallback(() => {
+    doQuery();
+  }, [doQuery]);
+
+  const executeQuery = useCallback(() => {
+    if (filters.length === 0) return;
+    if (isQueryingRef.current) return;
+
+    isQueryingRef.current = true;
+    setIsQuerying(true);
+    setCurrentPage(1);
+
+    if (filters.length > 1) {
+      setShowConverge(true);
+      setConvergeKey((k) => k + 1);
+    } else {
+      doQuery();
+    }
+  }, [filters, doQuery]);
 
   const addFilter = useCallback((type: FilterType, value: string, label: string) => {
     if (value.trim() === '') return;
@@ -566,12 +593,15 @@ const QueryDetail = () => {
 
       {hasQueried && (
         <div className="bg-white rounded-xl shadow-sm overflow-hidden relative">
-          <IconConverge
-            activeFilters={filters}
-            onComplete={showConverge && filters.length > 1 ? onConvergeComplete : () => setShowConverge(false)}
-          />
+          {showConverge && (
+            <IconConverge
+              activeFilters={filters}
+              onComplete={handleConvergeComplete}
+              convergeKey={convergeKey}
+            />
+          )}
 
-          <PageFlipContainer isFlipping={isQuerying} flipKey={pageFlipKey}>
+          <PageFlipContainer flipKey={pageFlipKey}>
             <div className="border-b border-gray-200">
               <div className="flex">
                 <button
@@ -661,7 +691,7 @@ const QueryDetail = () => {
                           const user = getUserById(sheet.userId);
                           const task = mockTasks.find((t) => t.id === sheet.taskId);
                           return (
-                            <RowStaggerIn key={sheet.id} index={idx}>
+                            <RowStaggerIn key={sheet.id} index={idx} animationKey={rowAnimationKey}>
                               <tr className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
                                 <td className="py-4 text-gray-600 text-sm">{sheet.workDate}</td>
                                 <td className="py-4">
@@ -735,7 +765,7 @@ const QueryDetail = () => {
                             ? Math.min(100, Math.round((task.actualHours / task.estimatedHours) * 100))
                             : 0;
                           return (
-                            <RowStaggerIn key={task.id} index={idx}>
+                            <RowStaggerIn key={task.id} index={idx} animationKey={rowAnimationKey}>
                               <tr className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
                                 <td className="py-4">
                                   <p className="font-medium text-gray-800 text-sm">{task.title}</p>
