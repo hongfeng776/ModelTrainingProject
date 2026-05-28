@@ -110,6 +110,21 @@ export interface TaskAssignment {
   withdrawReason?: string;
 }
 
+export interface TaskDeleteRecord {
+  id: number;
+  taskId: number;
+  taskTitle: string;
+  taskData: Task;
+  deletedBy: number;
+  deletedAt: string;
+  deleteReason: string;
+  recoverBefore: string;
+  recoveredBy?: number;
+  recoveredAt?: string;
+  permanentlyDestroyedAt?: string;
+  status: 'in_recycle_bin' | 'recovered' | 'destroyed';
+}
+
 export interface TaskStatusChangeLog {
   id: number;
   taskId: number;

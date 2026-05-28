@@ -384,28 +384,28 @@ export default function FoodDatabase() {
         </Col>
       </Row>
 
-      {customFoods.length > 0 && (
-        <Card 
-          className="border-0 shadow-md" 
-          title={
-            <div className="flex items-center gap-2">
-              <ChefHat size={20} className="text-purple-500" />
-              <span>我的自定义食材</span>
-              <Tag color="purple">{customFoods.length}</Tag>
-            </div>
-          }
-          extra={
-            <Button
-              type="primary"
-              icon={<Plus size={16} />}
-              onClick={() => setAddModalVisible(true)}
-              className="bg-purple-500 hover:bg-purple-600"
-              size="small"
-            >
-              新增
-            </Button>
-          }
-        >
+      <Card 
+        className="border-0 shadow-md" 
+        title={
+          <div className="flex items-center gap-2">
+            <ChefHat size={20} className="text-purple-500" />
+            <span>我的自定义食材</span>
+            <Tag color="purple">{customFoods.length}</Tag>
+          </div>
+        }
+        extra={
+          <Button
+            type="primary"
+            icon={<Plus size={16} />}
+            onClick={() => setAddModalVisible(true)}
+            className="bg-purple-500 hover:bg-purple-600"
+            size="small"
+          >
+            新增
+          </Button>
+        }
+      >
+        {customFoods.length > 0 ? (
           <Table
             dataSource={customFoods}
             columns={customColumns}
@@ -413,8 +413,26 @@ export default function FoodDatabase() {
             pagination={customFoods.length > 5 ? { pageSize: 5 } : false}
             size="small"
           />
-        </Card>
-      )}
+        ) : (
+          <div className="text-center py-12">
+            <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <ChefHat size={32} className="text-purple-500" />
+            </div>
+            <h3 className="text-lg font-medium text-gray-800 mb-2">还没有自定义食材</h3>
+            <p className="text-gray-500 mb-4 max-w-sm mx-auto">
+              添加您常吃的自制菜品或特殊食材，只需填写名称、分类和四项核心营养数据即可快速录入。
+            </p>
+            <Button
+              type="primary"
+              icon={<Plus size={16} />}
+              onClick={() => setAddModalVisible(true)}
+              className="bg-purple-500 hover:bg-purple-600"
+            >
+              添加第一个自定义食材
+            </Button>
+          </div>
+        )}
+      </Card>
 
       <Card className="border-0 shadow-md">
         <div className="flex flex-col md:flex-row gap-4 mb-6">
