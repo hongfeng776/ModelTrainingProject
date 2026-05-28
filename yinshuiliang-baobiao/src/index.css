@@ -182,4 +182,222 @@ body {
   .animate-wave {
     animation: wave 3s ease-in-out infinite;
   }
+
+  /* Water Ripple Animation */
+  @keyframes water-ripple {
+    0% {
+      transform: scale(0);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(4);
+      opacity: 0;
+    }
+  }
+
+  .animate-water-ripple {
+    animation: water-ripple 0.8s ease-out forwards;
+  }
+
+  /* Water Drop Slide Animation */
+  @keyframes drop-slide {
+    0% {
+      transform: translateY(0) scale(1);
+    }
+    50% {
+      transform: translateY(10px) scale(0.9);
+    }
+    100% {
+      transform: translateY(0) translateX(50px) scale(0.8);
+      opacity: 0;
+    }
+  }
+
+  .animate-drop-slide {
+    animation: drop-slide 0.6s ease-in-out forwards;
+  }
+
+  /* Liquid Merge Animation */
+  @keyframes liquid-merge {
+    0% {
+      transform: scale(1);
+      filter: blur(0);
+    }
+    30% {
+      transform: scale(1.3);
+      filter: blur(2px);
+    }
+    60% {
+      transform: scale(0.95);
+      filter: blur(1px);
+    }
+    100% {
+      transform: scale(1);
+      filter: blur(0);
+    }
+  }
+
+  .animate-liquid-merge {
+    animation: liquid-merge 0.5s ease-out forwards;
+  }
+
+  /* Evaporate Animation */
+  @keyframes evaporate {
+    0% {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      filter: blur(0);
+    }
+    50% {
+      opacity: 0.7;
+      filter: blur(1px);
+    }
+    100% {
+      transform: translateY(-30px) scale(0.5);
+      opacity: 0;
+      filter: blur(3px);
+    }
+  }
+
+  .animate-evaporate {
+    animation: evaporate 0.6s ease-out forwards;
+  }
+
+  /* Steam Particles */
+  @keyframes steam-particle {
+    0% {
+      transform: translateY(0) translateX(0) scale(1);
+      opacity: 0.6;
+    }
+    100% {
+      transform: translateY(-40px) translateX(var(--drift, 10px)) scale(0.3);
+      opacity: 0;
+    }
+  }
+
+  .animate-steam-particle {
+    animation: steam-particle 0.8s ease-out forwards;
+  }
+
+  /* Water Cup Tilt Animation */
+  @keyframes cup-tilt {
+    0%, 100% {
+      transform: rotate(var(--tilt-angle, 0deg));
+    }
+  }
+
+  .animate-cup-tilt {
+    transition: transform 0.3s ease-out;
+  }
+
+  /* Water Drop Ghost Animation */
+  @keyframes drop-ghost {
+    0% {
+      transform: translateY(0) scale(1);
+      opacity: 0.8;
+    }
+    100% {
+      transform: translateY(20px) scale(0.5);
+      opacity: 0;
+    }
+  }
+
+  .animate-drop-ghost {
+    animation: drop-ghost 0.6s ease-out infinite;
+  }
+
+  /* Water Flow Animation for Results */
+  @keyframes water-flow {
+    0% {
+      transform: translateX(-100%);
+      opacity: 0;
+    }
+    50% {
+      opacity: 0.3;
+    }
+    100% {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+  }
+
+  .animate-water-flow {
+    animation: water-flow 0.8s ease-in-out forwards;
+  }
+
+  /* Data Float Up Animation */
+  @keyframes data-float-up {
+    0% {
+      transform: translateY(20px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  .animate-data-float-up {
+    animation: data-float-up 0.5s ease-out forwards;
+  }
+
+  /* Water Pour Animation */
+  @keyframes water-pour {
+    0% {
+      transform: rotate(0deg) translateY(0);
+    }
+    30% {
+      transform: rotate(-45deg) translateY(-10px);
+    }
+    60% {
+      transform: rotate(-45deg) translateY(-10px);
+    }
+    100% {
+      transform: rotate(0deg) translateY(0);
+    }
+  }
+
+  .animate-water-pour {
+    animation: water-pour 2s ease-in-out infinite;
+  }
+
+  /* Pour Stream Animation */
+  @keyframes pour-stream {
+    0% {
+      height: 0;
+      opacity: 0;
+    }
+    30% {
+      height: 60px;
+      opacity: 0.8;
+    }
+    60% {
+      height: 60px;
+      opacity: 0.8;
+    }
+    100% {
+      height: 0;
+      opacity: 0;
+    }
+  }
+
+  .animate-pour-stream {
+    animation: pour-stream 2s ease-in-out infinite;
+  }
+
+  /* Empty Result Splash Animation */
+  @keyframes empty-splash {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 0.3;
+    }
+    50% {
+      transform: scale(1.2);
+      opacity: 0.6;
+    }
+  }
+
+  .animate-empty-splash {
+    animation: empty-splash 1.5s ease-in-out infinite;
+  }
 }
